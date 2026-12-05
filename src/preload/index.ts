@@ -12,7 +12,7 @@ type SiteInput = {
 type ProductInput = {
   siteId: string; name: string; description: string; shortDescription: string
   sku: string; regularPrice: string; salePrice: string
-  isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]
+  isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]; imageUrl: string
 }
 
 contextBridge.exposeInMainWorld('appInfo', { platform: process.platform, version: '0.1.0' })
