@@ -45,7 +45,6 @@ export default function QueuePage(): JSX.Element {
         platform: credentialJob.platform as 'wordpress' | 'woocommerce',
         credentials: { ...credentials }
       }
-      await window.siteApi.testConnection(input)
       await window.siteApi.update({ id: credentialJob.site_id, ...input })
       await window.queueApi.retry(credentialJob.id)
       setCredentialJob(null)
