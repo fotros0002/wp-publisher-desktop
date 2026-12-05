@@ -2,7 +2,7 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { listSites, removeSite, saveSite, searchWooProductCategories, syncWooProductCategories, createWooProductCategory, listCachedWooProductCategories, testSiteConnection, listCredentialProfiles, saveCredentialProfile, getCredentialProfile, removeCredentialProfile } from './site-store'
 import { deleteProduct, listProducts, listPublishingQueue, queueProduct, saveProduct } from './product-store'
-import { selectAndStorePdf, selectImage, uploadWordPressImage } from './media-store'
+import { selectAndStorePdf, selectImage, uploadWordPressImage, storeWebpImage } from './media-store'
 import { getHealthOverview, processPublishingQueue } from './publishing-engine'
 
 let registered = false
@@ -46,4 +46,5 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('media:select-pdf', () => selectAndStorePdf())
   ipcMain.handle('media:select-image', () => selectImage())
   ipcMain.handle('media:upload-image', (_event, siteId: unknown, fileName: unknown, base64: unknown) => uploadWordPressImage(siteId, fileName, base64))
+  ipcMain.handle('media:store-webp', (_event, fileName: unknown, base64: unknown) => storeWebpImage(fileName, base64))
 }

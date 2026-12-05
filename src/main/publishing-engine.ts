@@ -110,10 +110,15 @@ async function publishOne(row: JobRow): Promise<void> {
     }
     markPublished(row, await created.json() as { id: number; permalink?: string })
   } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown publishing error'
+    if (/HTTP (400|401|403|404|413)|required|missing|invalid|exceeds the .* limit/i.test(message)) {
+      updateJob(row.id, 'needs_attention', message)
+      return
+    }
     const attempts = row.attempts + 1
     const delayMs = Math.min(60 * 60 * 1000, 15000 * (2 ** Math.min(attempts, 8))) + Math.floor(Math.random() * 5000)
     const next = new Date(Date.now() + delayMs).toISOString()
-    updateJob(row.id, 'retry_wait', error instanceof Error ? error.message : 'Unknown publishing error', { nextAttempt: next })
+    updateJob(row.id, 'retry_wait', message, { nextAttempt: next })
   }
 }
 

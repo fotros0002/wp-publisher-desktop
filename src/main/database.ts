@@ -117,6 +117,17 @@ export function getDatabase(): Database.Database {
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(5)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(6)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(7)
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS product_media_uploads (
+      site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+      local_id TEXT NOT NULL,
+      remote_media_id INTEGER NOT NULL,
+      remote_url TEXT NOT NULL,
+      uploaded_at TEXT NOT NULL,
+      PRIMARY KEY (site_id, local_id)
+    );
+  `)
+  database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(8)
   return database
 }
 

@@ -45,5 +45,6 @@ contextBridge.exposeInMainWorld('healthApi', { overview: () => ipcRenderer.invok
 contextBridge.exposeInMainWorld('mediaApi', {
   selectPdf: () => ipcRenderer.invoke('media:select-pdf'),
   selectImage: () => ipcRenderer.invoke('media:select-image'),
-  uploadImage: (siteId: string, fileName: string, base64: string) => ipcRenderer.invoke('media:upload-image', siteId, fileName, base64)
+  uploadImage: (siteId: string, fileName: string, base64: string) => ipcRenderer.invoke('media:upload-image', siteId, fileName, base64),
+  storeWebp: (fileName: string, base64: string) => ipcRenderer.invoke('media:store-webp', fileName, base64)
 })

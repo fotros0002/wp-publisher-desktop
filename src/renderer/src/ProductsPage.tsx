@@ -154,8 +154,20 @@ export default function ProductsPage(): JSX.Element {
       })
       const base64 = dataUrl.split(',')[1]
       const stem = selected.fileName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100) || 'product-image'
-      const uploaded = await window.mediaApi.uploadImage(form.siteId, `${stem}.webp`, base64)
-      return uploaded.url
+      if (!navigator.onLine) {
+        const local = await window.mediaApi.storeWebp(`${stem}.webp`, base64)
+        return local.localRef
+      }
+      try {
+        const uploaded = await window.mediaApi.uploadImage(form.siteId, `${stem}.webp`, base64)
+        return uploaded.url
+      } catch (uploadError) {
+        const message = uploadError instanceof Error ? uploadError.message : ''
+        if (/username and Application Password|rejected media upload|secure credential storage/i.test(message)) throw uploadError
+        const local = await window.mediaApi.storeWebp(`${stem}.webp`, base64)
+        setSuccess(t('imageSavedOffline'))
+        return local.localRef
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('imageUploadError'))
       return null
@@ -265,7 +277,7 @@ export default function ProductsPage(): JSX.Element {
           <div className="full-field featured-image-picker">
             <span className="editor-label">{t('featuredProductImage')}</span>
             <button type="button" className="secondary-button" disabled={imageUploading} onClick={async () => { const url = await uploadImage(); if (url) setForm(current => ({ ...current, imageUrl: url })) }}>{imageUploading ? t('imageUploading') : t('chooseProductImage')}</button>
-            {form.imageUrl && <div className="featured-image-preview"><img src={form.imageUrl} alt={t('featuredProductImage')} /><button type="button" className="secondary-button" onClick={() => setForm(current => ({ ...current, imageUrl: '' }))}>{t('removeProductImage')}</button></div>}
+            {form.imageUrl && <div className="featured-image-preview">{form.imageUrl.startsWith('wp-local-media://') ? <span>{t('imageSavedOffline')}</span> : <img src={form.imageUrl} alt={t('featuredProductImage')} />}<button type="button" className="secondary-button" onClick={() => setForm(current => ({ ...current, imageUrl: '' }))}>{t('removeProductImage')}</button></div>}
           </div>
           <RichTextEditor label={t('shortDescription')} value={form.shortDescription}
             onChange={shortDescription => setForm(current => ({ ...current, shortDescription }))}

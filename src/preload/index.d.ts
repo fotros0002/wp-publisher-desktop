@@ -41,6 +41,7 @@ declare global {
       selectPdf: () => Promise<{ fileName: string; localPath: string; size: number } | null>
       selectImage: () => Promise<{ fileName: string; mimeType: string; base64: string; size: number } | null>
       uploadImage: (siteId: string, fileName: string, base64: string) => Promise<{ id: number; url: string }>
+      storeWebp: (fileName: string, base64: string) => Promise<{ id: string; localRef: string }>
     }
   }
 }

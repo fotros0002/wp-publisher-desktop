@@ -71,7 +71,7 @@ export async function uploadWordPressImage(siteIdInput: unknown, fileNameInput: 
     },
     body: bytes,
     redirect: 'error',
-    signal: AbortSignal.timeout(60000)
+    signal: AbortSignal.timeout(15000)
   })
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) throw new Error('WordPress rejected media upload. Check the Application Password and the user’s media upload permission.')
