@@ -30,7 +30,41 @@ export function getDatabase(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_sites_updated_at ON sites(updated_at DESC);
   `)
 
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS products (
+      id TEXT PRIMARY KEY,
+      site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      short_description TEXT NOT NULL DEFAULT '',
+      sku TEXT NOT NULL DEFAULT '',
+      regular_price TEXT NOT NULL DEFAULT '',
+      sale_price TEXT NOT NULL DEFAULT '',
+      is_virtual INTEGER NOT NULL DEFAULT 0,
+      is_downloadable INTEGER NOT NULL DEFAULT 0,
+      download_file_path TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'queued', 'published', 'needs_attention')),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_products_updated_at ON products(updated_at DESC);
+    CREATE TABLE IF NOT EXISTS publishing_jobs (
+      id TEXT PRIMARY KEY,
+      product_id TEXT NOT NULL UNIQUE REFERENCES products(id) ON DELETE CASCADE,
+      site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'publishing', 'retry_wait', 'paused_offline', 'needs_attention', 'published')),
+      attempts INTEGER NOT NULL DEFAULT 0,
+      last_error TEXT NOT NULL DEFAULT '',
+      remote_product_id TEXT NOT NULL DEFAULT '',
+      remote_url TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_jobs_status_created ON publishing_jobs(status, created_at);
+  `)
+
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(1)
+  database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(2)
   return database
 }
 

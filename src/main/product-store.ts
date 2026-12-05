@@ -1,0 +1,97 @@
+import { randomUUID } from 'node:crypto'
+import { z } from 'zod'
+import { getDatabase } from './database'
+
+const productSchema = z.object({
+  siteId: z.string().uuid(),
+  name: z.string().trim().min(1).max(200),
+  description: z.string().max(50000).default(''),
+  shortDescription: z.string().max(10000).default(''),
+  sku: z.string().trim().max(100).default(''),
+  regularPrice: z.string().trim().regex(/^\d*(\.\d{0,4})?$/).default(''),
+  salePrice: z.string().trim().regex(/^\d*(\.\d{0,4})?$/).default(''),
+  isVirtual: z.boolean().default(false),
+  isDownloadable: z.boolean().default(false),
+  downloadFilePath: z.string().max(2000).default('')
+}).strict()
+
+export type ProductSummary = {
+  id: string; siteId: string; siteName: string; name: string; sku: string
+  regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
+  downloadFilePath: string; status: string; createdAt: string; updatedAt: string
+}
+
+function mapProduct(row: Record<string, unknown>): ProductSummary {
+  return {
+    id: String(row.id), siteId: String(row.site_id), siteName: String(row.site_name),
+    name: String(row.name), sku: String(row.sku), regularPrice: String(row.regular_price),
+    salePrice: String(row.sale_price), isVirtual: Boolean(row.is_virtual),
+    isDownloadable: Boolean(row.is_downloadable), downloadFilePath: String(row.download_file_path),
+    status: String(row.status), createdAt: String(row.created_at), updatedAt: String(row.updated_at)
+  }
+}
+
+export function listProducts(): ProductSummary[] {
+  return (getDatabase().prepare(`
+    SELECT p.*, s.name AS site_name FROM products p
+    JOIN sites s ON s.id = p.site_id ORDER BY p.updated_at DESC
+  `).all() as Record<string, unknown>[]).map(mapProduct)
+}
+
+export function saveProduct(input: unknown): ProductSummary {
+  const product = productSchema.parse(input)
+  const db = getDatabase()
+  const site = db.prepare("SELECT id FROM sites WHERE id = ? AND platform = 'woocommerce'").get(product.siteId)
+  if (!site) throw new Error('Choose a connected WooCommerce website first.')
+  if (product.isDownloadable && !product.downloadFilePath) {
+    throw new Error('Select the PDF file for this downloadable product.')
+  }
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  db.prepare(`
+    INSERT INTO products (
+      id, site_id, name, description, short_description, sku, regular_price, sale_price,
+      is_virtual, is_downloadable, download_file_path, status, created_at, updated_at
+    ) VALUES (
+      @id, @siteId, @name, @description, @shortDescription, @sku, @regularPrice, @salePrice,
+      @isVirtual, @isDownloadable, @downloadFilePath, 'draft', @now, @now
+    )
+  `).run({
+    id, siteId: product.siteId, name: product.name, description: product.description,
+    shortDescription: product.shortDescription, sku: product.sku,
+    regularPrice: product.regularPrice, salePrice: product.salePrice,
+    isVirtual: product.isVirtual ? 1 : 0, isDownloadable: product.isDownloadable ? 1 : 0,
+    downloadFilePath: product.downloadFilePath, now
+  })
+  return listProducts().find(item => item.id === id)!
+}
+
+export function deleteProduct(id: unknown): { success: true } {
+  const validId = z.string().uuid().parse(id)
+  const result = getDatabase().prepare("DELETE FROM products WHERE id = ? AND status = 'draft'").run(validId)
+  if (result.changes === 0) throw new Error('Draft not found or it is already queued.')
+  return { success: true }
+}
+
+export function listPublishingQueue(): Array<Record<string, unknown>> {
+  return getDatabase().prepare(`
+    SELECT j.id, j.status, j.attempts, j.last_error, j.created_at,
+      p.name AS product_name, s.name AS site_name
+    FROM publishing_jobs j JOIN products p ON p.id = j.product_id
+    JOIN sites s ON s.id = j.site_id ORDER BY j.created_at ASC
+  `).all() as Array<Record<string, unknown>>
+}
+
+export function queueProduct(id: unknown): { success: true } {
+  const validId = z.string().uuid().parse(id)
+  const db = getDatabase()
+  const product = db.prepare("SELECT id, site_id FROM products WHERE id = ? AND status = 'draft'").get(validId) as { id: string; site_id: string } | undefined
+  if (!product) throw new Error('Draft not found or already queued.')
+  const now = new Date().toISOString()
+  db.transaction(() => {
+    db.prepare(`INSERT INTO publishing_jobs (id, product_id, site_id, status, created_at, updated_at)
+      VALUES (?, ?, ?, 'queued', ?, ?)`).run(randomUUID(), product.id, product.site_id, now, now)
+    db.prepare("UPDATE products SET status = 'queued', updated_at = ? WHERE id = ?").run(now, validId)
+  })()
+  return { success: true }
+}
