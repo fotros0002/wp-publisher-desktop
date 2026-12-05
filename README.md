@@ -79,7 +79,7 @@ WooCommerce product drafts are stored in the local SQLite database. When a draft
 
 The dashboard samples device connectivity and each store API independently. Availability percentages are calculated from stored health samples; newly connected stores show an insufficient-data state until enough observations have been collected. The queue view shows job state, attempts, and errors, and allows manual retry where appropriate.
 
-Products can be edited locally. Editing a published product reuses its saved WooCommerce product ID and queues an update rather than creating a second product. A product cannot be edited while its publishing request is actively in flight.
+Products can be edited locally. Editing a published product reuses its saved WooCommerce product ID and queues an update rather than creating a second product. Products actively being sent are marked as in progress and cannot be edited until the request finishes. A product cannot be edited while its publishing request is actively in flight.
 
 **Validation:** Windows CI runs TypeScript type checking and an application build only. It does not create an installer. A successful CI build is not a substitute for end-to-end testing against a WooCommerce staging store, especially for interrupted requests, SKU conflicts, downloadable-file uploads, media permissions, and offline/reconnect scenarios.
 
