@@ -35,6 +35,8 @@ export default function App(): JSX.Element {
   const [active, setActive] = useState('dashboard')
   const [sites, setSites] = useState<Site[]>([])
   const [credentialProfiles, setCredentialProfiles] = useState<Array<{ id: string; name: string }>>([])
+  const [showCredentialProfileModal, setShowCredentialProfileModal] = useState(false)
+  const [credentialProfileName, setCredentialProfileName] = useState('')
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editingSiteId, setEditingSiteId] = useState<string | null>(null)
@@ -75,12 +77,15 @@ export default function App(): JSX.Element {
       setNotice({ type: 'error', text: error instanceof Error ? error.message : t('credentialProfileLoadError') })
     }
   }
-  const saveCredentialProfile = async (): Promise<void> => {
-    const name = window.prompt(t('credentialProfileNamePrompt'))
-    if (!name?.trim()) return
+  const saveCredentialProfile = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault()
+    const name = credentialProfileName.trim()
+    if (!name) return
     try {
-      const profile = await window.siteApi.saveCredentialProfile({ name: name.trim(), username: form.username.trim(), password: form.password })
+      const profile = await window.siteApi.saveCredentialProfile({ name, username: form.username.trim(), password: form.password })
       setCredentialProfiles(current => [...current.filter(item => item.id !== profile.id), profile])
+      setShowCredentialProfileModal(false)
+      setCredentialProfileName('')
       setNotice({ type: 'success', text: t('credentialProfileSaved') })
     } catch (error) {
       setNotice({ type: 'error', text: error instanceof Error ? error.message : t('credentialProfileSaveError') })
@@ -193,7 +198,7 @@ export default function App(): JSX.Element {
                   <label>{t('consumerSecret')}<input required type="password" value={form.consumerSecret} onChange={e => setForm({ ...form, consumerSecret: e.target.value })} placeholder="cs_..." dir="ltr" autoComplete="new-password" /></label>
                 </>}
                 <div className="helper-note full-field"><ShieldCheck size={17}/><span>{form.platform === 'woocommerce' ? t('wooCredentialHelp') : t('wpCredentialHelp')}</span></div>
-                <div className="form-actions profile-save-row full-field"><button type="button" className="secondary-button" disabled={!form.username.trim() || !form.password} onClick={() => void saveCredentialProfile()}>{t('saveCredentialProfile')}</button></div>
+                <div className="form-actions profile-save-row full-field"><button type="button" className="secondary-button" disabled={!form.username.trim() || !form.password} onClick={() => { setCredentialProfileName(''); setShowCredentialProfileModal(true) }}>{t('saveCredentialProfile')}</button></div>
               </div>}
               {wizardStep === 2 && <div className="wizard-review">
                 <div className="wizard-review-icon"><LockKeyhole size={28}/></div><h4>{t('wizardReviewTitle')}</h4><p>{t('wizardReviewHint')}</p>
@@ -218,6 +223,16 @@ export default function App(): JSX.Element {
           </section>
         </section>}
 
+        {showCredentialProfileModal && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowCredentialProfileModal(false) }}>
+          <section className="site-detail-modal" role="dialog" aria-modal="true" aria-labelledby="credential-profile-title">
+            <div className="panel-heading"><div><span className="eyebrow">{t('reuseCredentialProfile')}</span><h3 id="credential-profile-title">{t('credentialProfileNameTitle')}</h3></div><button type="button" className="icon-button" onClick={() => setShowCredentialProfileModal(false)} aria-label={t('close')}><X size={18}/></button></div>
+            <form onSubmit={event => void saveCredentialProfile(event)}>
+              <label>{t('credentialProfileNameLabel')}<input autoFocus required maxLength={100} value={credentialProfileName} onChange={event => setCredentialProfileName(event.target.value)} placeholder={t('credentialProfileNamePlaceholder')} /></label>
+              <p className="helper-note"><ShieldCheck size={17}/><span>{t('credentialsStayLocal')}</span></p>
+              <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowCredentialProfileModal(false)}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={!credentialProfileName.trim()}>{t('save')}</button></div>
+            </form>
+          </section>
+        </div>}
         {selectedSite && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedSite(null) }}>
           <section className="site-detail-modal" role="dialog" aria-modal="true" aria-labelledby="site-detail-title">
             <div className="panel-heading"><div><span className="eyebrow">{t('siteDetails')}</span><h3 id="site-detail-title">{selectedSite.name}</h3></div><button className="icon-button" onClick={() => setSelectedSite(null)}><X size={18}/></button></div>
