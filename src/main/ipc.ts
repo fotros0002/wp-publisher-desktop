@@ -19,7 +19,7 @@ export function registerIpcHandlers(): void {
     await testSiteConnection(input)
     const site = saveSite(input)
     if (site.platform === 'woocommerce') {
-      try { await syncWooProductCategories(site.id) } catch { /* Retry when the store is reachable. */ }
+      void syncWooProductCategories(site.id).catch(() => undefined) // Category cache can refresh in the background.
     }
     return site
   })
@@ -31,7 +31,7 @@ export function registerIpcHandlers(): void {
     await testSiteConnection(siteInput)
     const site = updateSite(input)
     if (site.platform === 'woocommerce') {
-      try { await syncWooProductCategories(site.id) } catch { /* Categories can be refreshed later. */ }
+      void syncWooProductCategories(site.id).catch(() => undefined) // Do not block the site editor on category sync.
     }
     void processPublishingQueue()
     return site
