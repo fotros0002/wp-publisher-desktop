@@ -1,87 +1,129 @@
+<div align="center">
+
 # WP Publisher Desktop
 
-**Offline-first publishing for WordPress and WooCommerce.**  
-**انتشار آفلاین و هوشمند محتوا برای وردپرس و ووکامرس.**
+### Offline-first publishing for WordPress & WooCommerce
 
-[فارسی](#فارسی) · [English](#english) · [Roadmap](docs/ROADMAP.md) · [Technical specification](docs/SPECIFICATION.md) · [Donations](DONATIONS.md)
+**Prepare locally. Publish reliably. Manage multiple stores from one desktop workspace.**
+
+[🌐 Project website](https://fotros0002.github.io/wp-publisher-desktop/) · [فارسی](#معرفی-فارسی) · [English](#english) · [Roadmap](docs/ROADMAP.md) · [Technical specification](docs/SPECIFICATION.md)
+
+[![Windows CI](https://github.com/fotros0002/wp-publisher-desktop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fotros0002/wp-publisher-desktop/actions/workflows/ci.yml)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-2563eb)
+![Stack](https://img.shields.io/badge/stack-Electron%20%7C%20React%20%7C%20TypeScript-7c3aed)
+![Status](https://img.shields.io/badge/status-active%20development-orange)
+
+</div>
 
 ---
 
-## فارسی
+## معرفی فارسی
 
-WP Publisher Desktop یک نرم‌افزار دسکتاپ ویندوزی برای آماده‌سازی آفلاین و انتشار محصولات ووکامرس و محتوای وردپرس در چند وب‌سایت است. هدف طراحی، استفاده ساده برای اپراتور محتوا و حذف نیاز به دانش فنی روزمره است.
+**WP Publisher Desktop** یک ابزار دسکتاپ ویندوزی برای مدیریت محصولات ووکامرس و انتشار قابل‌اعتماد محتوا در چند وب‌سایت وردپرسی است. پیش‌نویس‌ها و فایل‌ها ابتدا روی رایانه شما آماده و نگهداری می‌شوند؛ صف انتشار پس از دسترسی به اینترنت و فروشگاه، کار را ادامه می‌دهد.
 
-### قابلیت‌های در حال پیاده‌سازی
-- برنامه مستقل ویندوزی؛ بدون نیاز کاربر نهایی به نصب Node.js
-- رابط فارسی و انگلیسی با پشتیبانی RTL و LTR
-- مدیریت سایت‌های وردپرس و ووکامرس و آزمایش اتصال API
-- ذخیره رمزگذاری‌شده اطلاعات ورود روی کامپیوتر
-- آماده‌سازی آفلاین محصولات ساده، مجازی و دانلودی ووکامرس
-- انتخاب دستی سایت مقصد و دسته‌بندی همان سایت
-- صف انتشار پایدار، تلاش مجدد و بازیابی خطا
-- آپلود تصویر شاخص، گالری و فایل‌های دانلودی
+### امکانات
 
-### وضعیت فعلی
+- **آماده‌سازی آفلاین:** ساخت و ویرایش پیش‌نویس‌ها بدون وابستگی به اتصال دائمی اینترنت.
+- **چند وب‌سایت:** تعریف و مدیریت چند سایت وردپرس و ووکامرس با مقصد مستقل برای هر محصول.
+- **صف انتشار پایدار:** نگهداری عملیات در SQLite، ادامه پس از راه‌اندازی مجدد، توقف هنگام قطعی و تلاش مجدد برای خطاهای موقت.
+- **مدیریت محصول:** ایجاد و ویرایش محصولات، توضیحات غنی، قیمت، SKU، دسته‌بندی و محصولات مجازی/دانلودی.
+- **دسته‌بندی‌ها:** همگام‌سازی و جست‌وجوی دسته‌های هر فروشگاه و ایجاد دسته جدید با انتخاب دسته مادر.
+- **تصاویر و فایل‌ها:** تبدیل تصویر به WebP، ذخیره محلی در حالت آفلاین و پیوست چندفایلی برای محصول.
+- **ویرایش محصول منتشرشده:** به‌روزرسانی محصول مقصد با شناسه محصول موجود، به‌جای ساخت محصول تکراری.
+- **پایش سلامت:** بررسی جداگانه اینترنت دستگاه و API هر فروشگاه، همراه با تاریخچه نمونه‌های ثبت‌شده.
+- **امنیت اطلاعات:** رمزگذاری مشخصات ورود با قابلیت امن سیستم‌عامل از طریق Electron safeStorage.
+- **رابط دوزبانه:** فارسی راست‌به‌چپ و انگلیسی چپ‌به‌راست.
 
-زیرساخت دسکتاپ، دیتابیس محلی، ذخیره امن مشخصات سایت و رابط مدیریت سایت به مخزن اضافه شده‌اند. آزمایش اتصال WordPress و WooCommerce نیز در برنامه پیاده‌سازی شده است. ویرایشگر محصول، دسته‌بندی‌ها، صف انتشار و خط لوله انتشار هنوز تکمیل نشده‌اند.
+### شروع کار
 
-تا انتشار نسخه نصب‌پذیر و گذراندن آزمون یکپارچه با سایت واقعی، برنامه را برای انتشار عملیاتی محتوا استفاده نکنید.
+> **وضعیت انتشار:** پروژه در حال توسعه و آزمون است. هنوز نسخه نصب‌پذیر عمومی منتشر نشده است. CI فقط بررسی TypeScript و build برنامه را اجرا می‌کند و نصاب ویندوزی تولید نمی‌کند.
+
+برای اجرای نسخه توسعه:
+
+```powershell
+git clone https://github.com/fotros0002/wp-publisher-desktop.git
+cd wp-publisher-desktop
+npm install
+npm.cmd run typecheck
+npm.cmd run dev
+```
+
+پیش‌نیازها: Windows 10/11، Node.js 22 و npm. برای انتشار واقعی، اتصال و مجوزهای REST API وردپرس و ووکامرس باید روی یک سایت آزمایشی بررسی شوند.
+
+### امنیت و حریم خصوصی
+
+اطلاعات ورود سایت‌ها به‌صورت رمزگذاری‌شده روی همان رایانه نگهداری می‌شود. کلیدها، رمزهای واقعی، اطلاعات مشتریان و فایل‌های خصوصی را در Issueها یا Commitها قرار ندهید. جزئیات در [راهنمای فنی](docs/SPECIFICATION.md) آمده است.
+
+### حمایت مالی
+
+توسعه مستقل، نگهداری، رفع اشکال و افزودن قابلیت‌های تازه زمان و هزینه می‌خواهد. اگر این پروژه برای کارتان مفید است، حمایت شما به ادامه و بهبود آن کمک می‌کند.
+
+**شماره کارت بانک ملی:** `6037 9977 0155 2961`  
+**به نام:** سید علی حسینیان وفا
+
+---
 
 ## English
 
-WP Publisher Desktop is a Windows desktop application for preparing content offline and publishing WooCommerce products and WordPress content to multiple websites. The product is designed to be approachable for non-technical content operators.
+**WP Publisher Desktop** is a Windows desktop workspace for managing WooCommerce products and reliable publishing across multiple WordPress websites. Drafts and media are prepared locally; the durable publishing queue resumes when your device and store are reachable.
 
-### Features under development
-- Standalone Windows application; end users do not need Node.js
-- Persian and English UI with RTL/LTR support
-- WordPress and WooCommerce site management and API connection tests
-- Encrypted local credential storage
-- Offline preparation of simple, virtual and downloadable WooCommerce products
-- Explicit destination website and site-specific categories
-- Durable publishing queue, retries and recovery
-- Featured image, gallery and downloadable-file uploads
+### Features
 
-### Current status
+- **Offline-first workflow:** Create and edit local drafts without depending on a continuous internet connection.
+- **Multiple websites:** Manage WordPress and WooCommerce destinations independently.
+- **Durable publishing queue:** SQLite persistence, restart recovery, offline pause, and retry handling for temporary failures.
+- **Product management:** Create and edit products with rich descriptions, pricing, SKUs, categories, and virtual/downloadable options.
+- **Store-specific categories:** Search and synchronize each store's categories; create categories with a selected parent.
+- **Images and attachments:** WebP image optimization, local offline media, and multiple product attachments.
+- **Safe product updates:** Reuse the remote product ID when editing a published product instead of creating a duplicate.
+- **Health monitoring:** Separate device connectivity and per-store API checks with recorded sample history.
+- **Credential protection:** Site credentials are protected using Electron safeStorage.
+- **Bilingual interface:** Persian RTL and English LTR.
 
-The desktop foundation, local database, encrypted site-profile storage and website management UI have been added. WordPress and WooCommerce connection testing is implemented. The product editor, category synchronization, publishing queue and publishing pipeline are not yet complete.
+### Get started
 
-Do not use the application for operational publishing until an installable build has passed integration tests against real websites.
+> **Release status:** The project is under active development and testing. A public installable release is not available yet. CI runs TypeScript checks and an application build only; it does not produce a Windows installer.
+
+Run the development version:
+
+```powershell
+git clone https://github.com/fotros0002/wp-publisher-desktop.git
+cd wp-publisher-desktop
+npm install
+npm.cmd run typecheck
+npm.cmd run dev
+```
+
+Requirements: Windows 10/11, Node.js 22, and npm. Before operational use, validate WordPress and WooCommerce REST API permissions against a staging website.
+
+### Security
+
+Website credentials are encrypted and stored locally on this computer. Never commit real passwords, API keys, customer data, or private media. See the [technical specification](docs/SPECIFICATION.md).
+
+### Support development
+
+Independent development, maintenance, troubleshooting, and new features take time and resources. If this project is useful to you, your contribution helps keep it improving.
+
+**Ethereum address:** `0x3a7064e1a71Dbe25A94186F5FaD3CeD8Ab9Ca7B1`  
+**Network:** Ethereum Mainnet only · **Chain ID:** 1
+
+Please use Ethereum Mainnet exactly. Do not send funds over another network. Full details: [DONATIONS.md](DONATIONS.md).
+
+---
+
+## Project links
+
+- 🌐 [Bilingual project landing page](https://fotros0002.github.io/wp-publisher-desktop/)
+- 🗺️ [Development roadmap](docs/ROADMAP.md)
+- 🧩 [Product and technical specification](docs/SPECIFICATION.md)
+- 💚 [Donation details](DONATIONS.md)
+- 🐛 [Report an issue](https://github.com/fotros0002/wp-publisher-desktop/issues)
+- 🔧 [Contribute](https://github.com/fotros0002/wp-publisher-desktop/pulls)
 
 ## Technology
 
-- Electron + React + TypeScript
-- electron-vite and electron-builder
-- SQLite for local persistence
-- WordPress REST API and WooCommerce REST API
-- Zod validation and Electron safeStorage
-
-See [docs/SPECIFICATION.md](docs/SPECIFICATION.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
-
-## Donations / حمایت مالی
-
-**Wallet:** `0x3a7064e1a71Dbe25A94186F5FaD3CeD8Ab9Ca7B1`  
-**Network:** Ethereum Mainnet · **Chain ID:** `1`
-
-Only send on Ethereum Mainnet. Sending on another network may result in permanent loss. See [DONATIONS.md](DONATIONS.md).
-
-## Contributing
-
-Issues and pull requests are welcome. Never include real website credentials, API keys, customer data, or private downloadable files in issues or commits.
+Electron · React 19 · TypeScript · electron-vite · SQLite · WordPress REST API · WooCommerce REST API
 
 ## License
 
-A license has not been selected yet. Until a license is added, all rights are reserved by the copyright holder; public visibility does not automatically grant permission to reuse the code.
-
-
-## Offline publishing and health monitoring
-
-WooCommerce product drafts are stored in the local SQLite database. When a draft is added to the publishing queue, the Electron main process processes it independently of the renderer window. The queue is recovered after application restart, pauses while the device is offline, and resumes automatically when connectivity returns. Temporary server failures use exponential retry delays. A stable job marker and deterministic fallback SKU are used to reconcile ambiguous create requests before another create attempt.
-
-The dashboard samples device connectivity and each store API independently. Availability percentages are calculated from stored health samples; newly connected stores show an insufficient-data state until enough observations have been collected. The queue view shows job state, attempts, and errors, and allows manual retry where appropriate.
-
-Products can be edited locally. Editing a published product reuses its saved WooCommerce product ID and queues an update rather than creating a second product. Products actively being sent are marked as in progress and cannot be edited until the request finishes. A product cannot be edited while its publishing request is actively in flight.
-
-**Validation:** Windows CI runs TypeScript type checking and an application build only. It does not create an installer. A successful CI build is not a substitute for end-to-end testing against a WooCommerce staging store, especially for interrupted requests, SKU conflicts, downloadable-file uploads, media permissions, and offline/reconnect scenarios.
-
-
-Offline image note: WebP media selected while offline is stored in the application data directory, referenced by a local marker in the draft, and uploaded by the publishing worker when the store is reachable. Per-store upload records are cached so subsequent products can reuse the same uploaded media item.
+A license has not yet been selected. Until a license is added, all rights are reserved by the copyright holder. Public repository visibility does not grant permission to reuse or redistribute the code.

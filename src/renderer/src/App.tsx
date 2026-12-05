@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import ProductsPage from './ProductsPage'
 import HealthPanel from './HealthPanel'
 import QueuePage from './QueuePage'
+import AboutPage from './AboutPage'
 import {
   Activity, BookOpen, Check, CheckCircle2, Clock3, Copy, FileText, Globe2, Languages,
   LayoutDashboard, Package, Plus, Settings, Trash2, Wallet, X, ShieldCheck,
@@ -27,6 +28,7 @@ const navigation = [
   { key: 'sites', icon: Globe2 },
   { key: 'queue', icon: Clock3 },
   { key: 'history', icon: Activity },
+  { key: 'about', icon: BookOpen },
   { key: 'settings', icon: Settings }
 ] as const
 
@@ -244,10 +246,11 @@ export default function App(): JSX.Element {
             <div className="form-actions"><button className="secondary-button" onClick={() => void editSite(selectedSite)}><Pencil size={16}/>{t('editSite')}</button><button className="primary-button" onClick={() => setSelectedSite(null)}>{t('close')}</button></div>
           </section>
         </div>}
+        {active === 'about' && <AboutPage onNavigate={page => { setActive(page); setNotice(null) }} />}
         {active === 'products' && <ProductsPage />}
         {active === 'queue' && <QueuePage />}
 
-        {!['dashboard', 'sites', 'products', 'queue'].includes(active) && <section className="panel coming-soon">
+        {!['dashboard', 'about', 'sites', 'products', 'queue'].includes(active) && <section className="panel coming-soon">
           <div className="empty-state"><div className="coming-icon"><BookOpen size={30} /></div><strong>{t('comingSoonTitle')}</strong><p>{t('comingSoonDescription')}</p></div>
         </section>}
       </main>

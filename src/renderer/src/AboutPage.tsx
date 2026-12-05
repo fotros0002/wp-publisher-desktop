@@ -97,7 +97,7 @@ export default function AboutPage({ onNavigate }: Props): React.JSX.Element {
         <div className="about-support-card-head"><Wallet size={19}/><strong>{t('donation')}</strong></div>
         {isPersian ? <><span className="about-support-label">{t('bankCardLabel')}</span><strong className="about-support-value" dir="ltr">6037 9977 0155 2961</strong><span className="about-support-holder">{t('cardHolderLabel')}: سید علی حسینیان وفا</span></> :
           <><span className="about-support-label">{t('donationNetworkEthereum')}</span><strong className="about-support-value about-wallet-value" dir="ltr">{copyValue}</strong></>}
-        <button className="about-copy-button" onClick={() => void copySupport()}>{copied ? <Check size={16}/> : <Copy size={16}/>}{copied ? t('copied') : isPersian ? t('copyCardNumber') : t('copy')}</button>
+        <button className="about-copy-button" onClick={() => void copySupport()}>{copied ? <Check size={16}/> : <Copy size={16} />}{copied ? t('copied') : isPersian ? t('copyCardNumber') : t('copy')}</button>
         <p>{t('aboutSupportThanks')}</p>
       </div>
     </section>
