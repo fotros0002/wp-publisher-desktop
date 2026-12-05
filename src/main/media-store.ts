@@ -1,6 +1,7 @@
 import { app, dialog, safeStorage } from 'electron'
 import { readFile } from 'node:fs/promises'
 import { getDatabase } from './database'
+import { z } from 'zod'
 import { copyFile, mkdir, stat } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
