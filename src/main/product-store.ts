@@ -64,6 +64,7 @@ export function saveProduct(input: unknown): ProductSummary {
       db.prepare(`UPDATE products SET name=@name, description=@description, short_description=@shortDescription,
         sku=@sku, regular_price=@regularPrice, sale_price=@salePrice, is_virtual=@isVirtual,
         is_downloadable=@isDownloadable, download_file_path=@downloadFilePath,
+        download_media_url=CASE WHEN download_file_path <> @downloadFilePath THEN '' ELSE download_media_url END,
         category_ids_json=@categoryIds, image_url=@imageUrl, updated_at=@now WHERE id=@id`).run({
         id: product.id, name: product.name, description: product.description, shortDescription: product.shortDescription,
         sku: product.sku, regularPrice: product.regularPrice, salePrice: product.salePrice,

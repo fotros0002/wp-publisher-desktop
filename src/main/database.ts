@@ -116,6 +116,7 @@ export function getDatabase(): Database.Database {
   `)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(5)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(6)
+  database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(7)
   return database
 }
 

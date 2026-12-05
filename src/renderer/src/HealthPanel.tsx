@@ -38,9 +38,9 @@ export default function HealthPanel(): JSX.Element {
           <div className="health-site-metrics">
             <b className={site.online === 1 ? 'health-online' : site.online === 0 ? 'health-offline' : ''}>{site.online === 1 ? t('online') : site.online === 0 ? t('offline') : t('notChecked')}</b>
             <span>{site.latency_ms == null ? '—' : `${site.latency_ms} ms`}</span>
-            <span>{site.checks_24h > 0 ? `${site.uptime_24h.toFixed(1)}% ${t('uptime24h')}` : t('uptimeNotEnoughData')}</span>
-            <span>{site.checks_7d > 0 ? `${site.uptime_7d.toFixed(1)}% ${t('uptime7d')}` : '7d —'}</span>
-            <span>{site.checks_30d > 0 ? `${site.uptime_30d.toFixed(1)}% ${t('uptime30d')}` : '30d —'}</span>
+            <span>{site.checks_24h >= 20 ? `${site.uptime_24h.toFixed(1)}% ${t('uptime24h')}` : t('uptimeNotEnoughData')}</span>
+            <span>{site.checks_7d >= 20 ? `${site.uptime_7d.toFixed(1)}% ${t('uptime7d')}` : '7d —'}</span>
+            <span>{site.checks_30d >= 20 ? `${site.uptime_30d.toFixed(1)}% ${t('uptime30d')}` : '30d —'}</span>
           </div>
         </div>
         <div className="health-history"><div className="health-history-title">{t('last24hHistory')}</div>

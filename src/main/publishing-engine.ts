@@ -1,12 +1,14 @@
 import { safeStorage, net } from 'electron'
 import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 import { getDatabase } from './database'
 
 type JobRow = {
   id: string; product_id: string; site_id: string; status: string; attempts: number
   name: string; description: string; short_description: string; sku: string
   regular_price: string; sale_price: string; is_virtual: number; is_downloadable: number
-  category_ids_json: string; image_url: string; remote_product_id: string
+  category_ids_json: string; image_url: string; download_file_path: string; download_media_url: string; remote_product_id: string
   url: string; credentials_encrypted: string; next_attempt_at: string | null
 }
 
@@ -79,7 +81,7 @@ async function publishOne(row: JobRow): Promise<void> {
         const remote = await existing.json() as { id: number; permalink?: string }
         const updated = await wooRequest(row, `products/${remote.id}`, {
           method: 'PUT',
-          body: JSON.stringify(productPayload(row, publishSku))
+          body: JSON.stringify(await productPayload(row, publishSku))
         })
         if (!updated.ok) throw new Error(`WooCommerce update failed (HTTP ${updated.status}).`)
         markPublished(row, await updated.json() as { id: number; permalink?: string })
@@ -99,7 +101,7 @@ async function publishOne(row: JobRow): Promise<void> {
       return
     }
 
-    const created = await wooRequest(row, 'products', { method: 'POST', body: JSON.stringify(productPayload(row, publishSku)) })
+    const created = await wooRequest(row, 'products', { method: 'POST', body: JSON.stringify(await productPayload(row, publishSku)) })
     if (!created.ok) {
       const detail = await created.text().catch(() => '')
       if (created.status >= 500 || created.status === 429) throw new Error(`WooCommerce temporarily unavailable (HTTP ${created.status}). ${detail.slice(0, 500)}`)
@@ -115,9 +117,40 @@ async function publishOne(row: JobRow): Promise<void> {
   }
 }
 
-function productPayload(row: JobRow, sku: string): Record<string, unknown> {
+async function resolveDownloadUrl(row: JobRow): Promise<{ name: string; file: string } | undefined> {
+  if (!row.is_downloadable) return undefined
+  if (row.download_media_url) return { name: basename(row.download_file_path || 'download.pdf'), file: row.download_media_url }
+  if (!row.download_file_path) throw new Error('Downloadable product has no local PDF file.')
+  const bytes = await readFile(row.download_file_path)
+  if (bytes.length > 100 * 1024 * 1024) throw new Error('Downloadable PDF exceeds the 100 MB limit.')
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure credential storage is unavailable.')
+  const auth = JSON.parse(safeStorage.decryptString(Buffer.from(row.credentials_encrypted, 'base64'))) as { username?: string; password?: string }
+  if (!auth.username || !auth.password) throw new Error('WordPress username and Application Password are required to upload the downloadable file.')
+  const fileName = basename(row.download_file_path).replace(/[^a-zA-Z0-9._-]/g, '-')
+  const uploaded = await fetch(`${row.url}/wp-json/wp/v2/media`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${auth.username}:${auth.password.replace(/\s+/g, ' ').trim()}`).toString('base64')}`,
+      'Content-Disposition': `attachment; filename="${fileName}"`,
+      'Content-Type': 'application/pdf',
+      Accept: 'application/json'
+    },
+    body: bytes,
+    redirect: 'error',
+    signal: AbortSignal.timeout(60000)
+  })
+  if (!uploaded.ok) throw new Error(`WordPress PDF upload failed (HTTP ${uploaded.status}).`)
+  const media = await uploaded.json() as { source_url?: string }
+  if (!media.source_url) throw new Error('WordPress did not return a downloadable media URL.')
+  getDatabase().prepare('UPDATE products SET download_media_url=?, updated_at=? WHERE id=?')
+    .run(media.source_url, new Date().toISOString(), row.product_id)
+  return { name: basename(row.download_file_path), file: media.source_url }
+}
+
+async function productPayload(row: JobRow, sku: string): Promise<Record<string, unknown>> {
   let categoryIds: number[] = []
   try { categoryIds = JSON.parse(row.category_ids_json) as number[] } catch { /* use no categories */ }
+  const download = await resolveDownloadUrl(row)
   return {
     name: row.name,
     type: 'simple',
@@ -129,6 +162,7 @@ function productPayload(row: JobRow, sku: string): Record<string, unknown> {
     sale_price: row.sale_price,
     virtual: Boolean(row.is_virtual),
     downloadable: Boolean(row.is_downloadable),
+    downloads: download ? [download] : [],
     categories: categoryIds.map(id => ({ id })),
     images: row.image_url ? [{ src: row.image_url }] : [],
     meta_data: [{ key: '_wp_publisher_job_id', value: row.id }]
@@ -151,7 +185,7 @@ export async function processPublishingQueue(): Promise<void> {
     const rows = db.prepare(`
       SELECT j.id, j.product_id, j.site_id, j.status, j.attempts, j.remote_product_id, j.next_attempt_at,
         p.name, p.description, p.short_description, p.sku, p.regular_price, p.sale_price,
-        p.is_virtual, p.is_downloadable, p.category_ids_json, p.image_url,
+        p.is_virtual, p.is_downloadable, p.category_ids_json, p.image_url, p.download_file_path, p.download_media_url,
         s.url, s.credentials_encrypted
       FROM publishing_jobs j JOIN products p ON p.id = j.product_id
       JOIN sites s ON s.id = j.site_id
