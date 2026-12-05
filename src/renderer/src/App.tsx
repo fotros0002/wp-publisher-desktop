@@ -17,7 +17,7 @@ const navigation = [
   { key: 'settings', icon: Settings }
 ] as const
 
-export default function App(): JSX.Element {
+export default function App(): React.JSX.Element {
   const { t, i18n } = useTranslation()
   const [active, setActive] = useState('dashboard')
   const isPersian = i18n.language === 'fa'
@@ -101,6 +101,6 @@ export default function App(): JSX.Element {
   )
 }
 
-function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: string }): JSX.Element {
+function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: string }): React.JSX.Element {
   return <div className="stat-card"><div className="stat-icon">{icon}</div><div><strong>{value}</strong><span>{label}</span></div></div>
 }
