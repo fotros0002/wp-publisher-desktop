@@ -97,6 +97,9 @@ export function getDatabase(): Database.Database {
   if (!productColumns.some(column => column.name === 'download_media_url')) {
     database.exec("ALTER TABLE products ADD COLUMN download_media_url TEXT NOT NULL DEFAULT ''")
   }
+  if (!productColumns.some(column => column.name === 'product_files_json')) {
+    database.exec("ALTER TABLE products ADD COLUMN product_files_json TEXT NOT NULL DEFAULT '[]'")
+  }
 
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(1)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(2)
