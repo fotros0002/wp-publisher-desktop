@@ -36,7 +36,7 @@
 
 ### شروع کار
 
-> **وضعیت انتشار:** پروژه در حال توسعه و آزمون است. هنوز نسخه نصب‌پذیر عمومی منتشر نشده است. CI فقط بررسی TypeScript و build برنامه را اجرا می‌کند و نصاب ویندوزی تولید نمی‌کند.
+> **دریافت نسخه نصب‌پذیر:** فایل‌های Windows، macOS و Linux از صفحه [آخرین انتشارها](https://github.com/fotros0002/wp-publisher-desktop/releases/latest) قابل دریافت‌اند. توجه کنید نسخه‌های Windows و macOS فعلاً امضای کد و notarization ندارند؛ ممکن است سیستم‌عامل هشدار امنیتی نمایش دهد.
 
 برای اجرای نسخه توسعه:
 
@@ -82,7 +82,7 @@ npm.cmd run dev
 
 ### Get started
 
-> **Release status:** The project is under active development and testing. A public installable release is not available yet. CI runs TypeScript checks and an application build only; it does not produce a Windows installer.
+> **Download installers:** Windows, macOS, and Linux packages are published on the [latest GitHub release](https://github.com/fotros0002/wp-publisher-desktop/releases/latest). Windows and macOS builds are currently unsigned/not notarized, so the operating system may show a security warning.
 
 Run the development version:
 
@@ -110,6 +110,17 @@ Independent development, maintenance, troubleshooting, and new features take tim
 Please use Ethereum Mainnet exactly. Do not send funds over another network. Full details: [DONATIONS.md](DONATIONS.md).
 
 ---
+
+## Downloads
+
+| Platform | Packages |
+| --- | --- |
+| Windows 10/11 (x64) | [NSIS installer](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-Windows-x64-Setup.exe) |
+| macOS (Intel x64) | [DMG](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-macOS-x64.dmg) · [ZIP](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-macOS-x64.zip) |
+| macOS (Apple Silicon arm64) | [DMG](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-macOS-arm64.dmg) · [ZIP](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-macOS-arm64.zip) |
+| Linux (x64) | [AppImage](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-linux-x64.AppImage) · [Debian/Ubuntu DEB](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-linux-x64.deb) |
+
+All downloads are attached to the [latest release](https://github.com/fotros0002/wp-publisher-desktop/releases/latest).
 
 ## Project links
 
