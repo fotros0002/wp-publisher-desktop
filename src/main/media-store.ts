@@ -64,7 +64,7 @@ export async function uploadWordPressImage(siteIdInput: unknown, fileNameInput: 
   const response = await fetch(`${row.url}/wp-json/wp/v2/media`, {
     method: 'POST',
     headers: {
-      Authorization: `Basic ${Buffer.from(`${credentials.username}:${credentials.password.replace(/\\s+/g, ' ').trim()}`).toString('base64')}`,
+      Authorization: `Basic ${Buffer.from(`${credentials.username}:${credentials.password.replace(/\s+/g, ' ').trim()}`).toString('base64')}`,
       'Content-Disposition': `attachment; filename="${fileName.replace(/[^a-zA-Z0-9._-]/g, '-')}"`,
       'Content-Type': 'image/webp',
       Accept: 'application/json'
