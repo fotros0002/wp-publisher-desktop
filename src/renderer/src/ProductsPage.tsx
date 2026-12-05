@@ -36,6 +36,9 @@ export default function ProductsPage(): JSX.Element {
   const [selectedCategories, setSelectedCategories] = useState<Category[]>([])
   const [categoriesLoading, setCategoriesLoading] = useState(false)
   const [categoryError, setCategoryError] = useState('')
+  const [newCategoryName, setNewCategoryName] = useState('')
+  const [newCategoryParent, setNewCategoryParent] = useState('0')
+  const [creatingCategory, setCreatingCategory] = useState(false)
 
   const refresh = async (): Promise<void> => {
     setLoading(true)
@@ -84,6 +87,20 @@ export default function ProductsPage(): JSX.Element {
     setSelectedCategories(current => current.some(item => item.id === category.id)
       ? current.filter(item => item.id !== category.id)
       : [...current, category])
+  }
+
+  const createCategory = async (): Promise<void> => {
+    const name = newCategoryName.trim()
+    if (!name || !form.siteId || creatingCategory) return
+    setCreatingCategory(true); setCategoryError('')
+    try {
+      const category = await window.productApi.createCategory(form.siteId, name, Number(newCategoryParent))
+      setCategoryResults(current => [...current.filter(item => item.id !== category.id), category])
+      setSelectedCategories(current => current.some(item => item.id === category.id) ? current : [...current, category])
+      setNewCategoryName(''); setNewCategoryParent('0'); setCategoryQuery('')
+    } catch (reason) {
+      setCategoryError(reason instanceof Error ? reason.message : t('categoryCreateError'))
+    } finally { setCreatingCategory(false) }
   }
 
   const choosePdf = async (): Promise<void> => {
@@ -148,6 +165,16 @@ export default function ProductsPage(): JSX.Element {
               <input id="product-category-search" value={categoryQuery} onChange={event => setCategoryQuery(event.target.value)}
                 placeholder={t('searchProductCategories')} autoComplete="off"/>
               {categoriesLoading && <RefreshCw size={16} className="spin"/>}
+            </div>
+            <div className="category-create-row">
+              <input value={newCategoryName} maxLength={100} onChange={event => setNewCategoryName(event.target.value)}
+                placeholder={t('newCategoryName')} aria-label={t('newCategoryName')} />
+              <select value={newCategoryParent} onChange={event => setNewCategoryParent(event.target.value)} aria-label={t('parentCategory')}>
+                <option value="0">{t('noParentCategory')}</option>
+                {categoryResults.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+              </select>
+              <button type="button" className="secondary-button" disabled={!newCategoryName.trim() || creatingCategory}
+                onClick={() => void createCategory()}>{creatingCategory ? t('creatingCategory') : t('createCategory')}</button>
             </div>
             {selectedCategories.length > 0 && <div className="selected-categories">
               {selectedCategories.map(category => <span className="category-chip" key={category.id}><Tag size={13}/>{category.name}
