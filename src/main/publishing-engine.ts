@@ -225,10 +225,23 @@ export function getHealthOverview(): unknown {
       (SELECT ok FROM site_health_checks h WHERE h.site_id=s.id ORDER BY checked_at DESC LIMIT 1) AS online,
       (SELECT latency_ms FROM site_health_checks h WHERE h.site_id=s.id ORDER BY checked_at DESC LIMIT 1) AS latency_ms,
       (SELECT checked_at FROM site_health_checks h WHERE h.site_id=s.id ORDER BY checked_at DESC LIMIT 1) AS last_checked,
-      (SELECT COUNT(*) FROM site_health_checks h WHERE h.site_id=s.id AND h.checked_at >= datetime('now','-24 hours')) AS checks_24h,
-      (SELECT COALESCE(AVG(ok)*100,0) FROM site_health_checks h WHERE h.site_id=s.id AND h.checked_at >= datetime('now','-24 hours')) AS uptime_24h
+      (SELECT COUNT(*) FROM site_health_checks h WHERE h.site_id=s.id AND datetime(h.checked_at) >= datetime('now','-24 hours')) AS checks_24h,
+      (SELECT COALESCE(AVG(ok)*100,0) FROM site_health_checks h WHERE h.site_id=s.id AND datetime(h.checked_at) >= datetime('now','-24 hours')) AS uptime_24h,
+      (SELECT COUNT(*) FROM site_health_checks h WHERE h.site_id=s.id AND datetime(h.checked_at) >= datetime('now','-7 days')) AS checks_7d,
+      (SELECT COALESCE(AVG(ok)*100,0) FROM site_health_checks h WHERE h.site_id=s.id AND datetime(h.checked_at) >= datetime('now','-7 days')) AS uptime_7d,
+      (SELECT COUNT(*) FROM site_health_checks h WHERE h.site_id=s.id AND datetime(h.checked_at) >= datetime('now','-30 days')) AS checks_30d,
+      (SELECT COALESCE(AVG(ok)*100,0) FROM site_health_checks h WHERE h.site_id=s.id AND datetime(h.checked_at) >= datetime('now','-30 days')) AS uptime_30d
     FROM sites s ORDER BY s.name
   `).all()
+  const history = db.prepare(`
+    SELECT site_id, strftime('%Y-%m-%d %H:00', checked_at) AS checked_at,
+      CASE WHEN AVG(ok) >= 0.5 THEN 1 ELSE 0 END AS ok,
+      CAST(AVG(latency_ms) AS INTEGER) AS latency_ms
+    FROM site_health_checks
+    WHERE datetime(checked_at) >= datetime('now','-24 hours')
+    GROUP BY site_id, strftime('%Y-%m-%d %H:00', checked_at)
+    ORDER BY checked_at DESC LIMIT 500
+  `).all()
   const queue = db.prepare(`SELECT status, COUNT(*) AS count FROM publishing_jobs GROUP BY status`).all()
-  return { internetOnline: net.isOnline(), sites, queue, sampledAt: new Date().toISOString() }
+  return { internetOnline: net.isOnline(), sites, history, queue, sampledAt: new Date().toISOString() }
 }
