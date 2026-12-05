@@ -39,7 +39,7 @@ export async function selectImage(): Promise<SelectedImage | null> {
   if (result.canceled || result.filePaths.length === 0) return null
   const source = result.filePaths[0]
   const info = await stat(source)
-  if (info.size > 50 * 1024 * 1024) throw new Error('The image must be smaller than 50 MB.')
+  if (info.size > 25 * 1024 * 1024) throw new Error('The original image must be smaller than 25 MB.')
   const ext = extname(source).toLowerCase()
   const mimeTypes: Record<string, string> = {
     '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
