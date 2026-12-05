@@ -9,6 +9,7 @@ type Props = {
   value: string
   onChange: (html: string) => void
   placeholder: string
+  onInsertImage: () => Promise<string | null>
 }
 
 type Command = {
@@ -32,7 +33,7 @@ const commands: Command[] = [
   { label: '↷', title: 'Redo', icon: Redo2, command: 'redo' }
 ]
 
-export default function RichTextEditor({ label, value, onChange, placeholder }: Props): JSX.Element {
+export default function RichTextEditor({ label, value, onChange, placeholder, onInsertImage }: Props): JSX.Element {
   const editorRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -57,6 +58,15 @@ export default function RichTextEditor({ label, value, onChange, placeholder }: 
     if (editorRef.current) onChange(editorRef.current.innerHTML)
   }
 
+  const insertImage = async (event: MouseEvent<HTMLButtonElement>): Promise<void> => {
+    event.preventDefault()
+    const url = await onInsertImage()
+    if (!url) return
+    editorRef.current?.focus()
+    document.execCommand('insertHTML', false, `<img src="${url}" alt="" loading="lazy" />`)
+    if (editorRef.current) onChange(editorRef.current.innerHTML)
+  }
+
   return <div className="full-field wp-editor-field">
     <span className="editor-label">{label}</span>
     <div className="wp-editor">
@@ -69,6 +79,7 @@ export default function RichTextEditor({ label, value, onChange, placeholder }: 
           </button>
         })}
         <button type="button" title="Insert link" aria-label="Insert link" onMouseDown={insertLink}><Link2 size={15}/></button>
+        <button type="button" title="Insert image" aria-label="Insert image" onMouseDown={event => void insertImage(event)}><ImageIcon size={15}/></button>
       </div>
       <div ref={editorRef} className="wp-editor-content" contentEditable suppressContentEditableWarning
         role="textbox" aria-multiline="true" data-placeholder={placeholder}
