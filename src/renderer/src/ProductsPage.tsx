@@ -273,7 +273,7 @@ export default function ProductsPage(): JSX.Element {
   const edit = async (product: Product): Promise<void> => {
     setError(''); setSuccess(''); setViewing(null); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('')
     setEditingId(product.id)
-    setProductFiles(product.productFiles || [])
+    setProductFiles(product.productFiles?.length ? product.productFiles : (product.downloadFilePath ? [{ id: crypto.randomUUID(), fileName: product.downloadFilePath.split(/[\\/]/).pop() || 'download.pdf', localPath: product.downloadFilePath, size: 0, mimeType: 'application/pdf' }] : []))
     setForm({
       siteId: product.siteId, name: product.name, description: product.description || '',
       shortDescription: product.shortDescription || '', sku: product.sku || '',
