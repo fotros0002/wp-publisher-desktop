@@ -14,7 +14,7 @@ const productSchema = z.object({
   isVirtual: z.boolean().default(false),
   isDownloadable: z.boolean().default(false),
   downloadFilePath: z.string().max(2000).default(''),
-  productFiles: z.array(z.object({ id: z.string().uuid(), fileName: z.string().trim().min(1).max(255), localPath: z.string().max(2000), size: z.number().int().nonnegative().max(100 * 1024 * 1024), mimeType: z.string().max(150) })).max(30).default([]),
+  productFiles: z.array(z.object({ id: z.string().uuid(), fileName: z.string().trim().min(1).max(255), localPath: z.string().max(2000), size: z.number().int().nonnegative().max(100 * 1024 * 1024), mimeType: z.string().max(150), remoteUrl: z.string().url().optional() })).max(30).default([]),
   categoryIds: z.array(z.number().int().positive()).max(100).default([]),
   imageUrl: z.string().url().max(2000).or(z.literal('')).default('')
 }).strict()
