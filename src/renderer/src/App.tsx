@@ -4,7 +4,7 @@ import ProductsPage from './ProductsPage'
 import HealthPanel from './HealthPanel'
 import QueuePage from './QueuePage'
 import {
-  Activity, BookOpen, CheckCircle2, Clock3, FileText, Globe2, Languages,
+  Activity, BookOpen, Check, CheckCircle2, Clock3, Copy, FileText, Globe2, Languages,
   LayoutDashboard, Package, Plus, Settings, Trash2, Wallet, X, ShieldCheck,
   Wifi, AlertCircle, RefreshCw, Eye, Pencil, ChevronLeft, ChevronRight, LockKeyhole, ExternalLink
 } from 'lucide-react'
@@ -171,7 +171,7 @@ export default function App(): JSX.Element {
               sites.length === 0 ? <Empty icon={<Globe2 size={30} />} title={t('noSites')} description={t('noSitesHint')} /> :
               <div className="site-list">{sites.slice(0, 4).map(site => <SiteRow key={site.id} site={site} t={t} onDelete={() => void deleteSite(site)} onView={() => setSelectedSite(site)} onEdit={() => void editSite(site)} />)}</div>}
           </section>
-          <DonationPanel t={t} />
+          <DonationPanel t={t} isPersian={isPersian} />
         </>}
 
         {active === 'sites' && <section className="sites-page">
@@ -264,8 +264,29 @@ function Empty({ icon, title, description }: { icon: ReactNode; title: string; d
 function SiteRow({ site, t, onDelete, onView, onEdit }: { site: Site; t: (key: string, options?: Record<string, unknown>) => string; onDelete: () => void; onView: () => void; onEdit: () => void }): React.JSX.Element {
   return <div className="site-row"><div className="site-avatar"><Globe2 size={20} /></div><div className="site-meta"><strong>{site.name}</strong><span dir="ltr">{site.url}</span></div><span className="platform-tag">{site.platform === 'woocommerce' ? 'WooCommerce' : 'WordPress'}</span><div className="site-row-actions"><button className="icon-button" title={t('viewDetails')} aria-label={t('viewDetails')} onClick={onView}><Eye size={17}/></button><button className="icon-button" title={t('editSite')} aria-label={t('editSite')} onClick={onEdit}><Pencil size={17}/></button><button className="icon-button danger" title={t('deleteSite')} aria-label={t('deleteSite')} onClick={onDelete}><Trash2 size={17} /></button></div></div>
 }
-function DonationPanel({ t }: { t: (key: string) => string }): React.JSX.Element {
-  return <section className="donation-panel"><div className="donation-title"><Wallet size={20} /><strong>{t('donation')}</strong></div><p>{t('donationNetworkEthereum')}</p>
-    <div className="wallet-address"><code>{walletAddress}</code><button onClick={() => void navigator.clipboard.writeText(walletAddress)}>{t('copy')}</button></div>
+function DonationPanel({ t, isPersian }: { t: (key: string) => string; isPersian: boolean }): React.JSX.Element {
+  const [copied, setCopied] = useState(false)
+  const copyValue = isPersian ? '6037997701552961' : walletAddress
+  const copyAddress = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(copyValue)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch { setCopied(false) }
+  }
+  return <section className="donation-panel">
+    <div className="donation-title"><Wallet size={20} /><strong>{t('donation')}</strong></div>
+    <p>{isPersian ? t('donationMessage') : t('donationNetworkEthereum')}</p>
+    {isPersian ? <>
+      <div className="donation-card-details">
+        <span>{t('bankCardLabel')}</span>
+        <strong dir="ltr">6037 9977 0155 2961</strong>
+        <small>{t('cardHolderLabel')}: سید علی حسینیان وفا</small>
+      </div>
+      <button className="donation-copy-button" onClick={() => void copyAddress()}>
+        {copied ? <Check size={16}/> : <Copy size={16}/>}
+        {copied ? t('copied') : t('copyCardNumber')}
+      </button>
+    </> : <div className="wallet-address"><code>{walletAddress}</code><button onClick={() => void copyAddress()}>{copied ? t('copied') : t('copy')}</button></div>}
   </section>
 }
