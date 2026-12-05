@@ -53,11 +53,12 @@ export default function RichTextEditor({ label, value, onChange, placeholder, on
 
   useEffect(() => {
     const editor = editorRef.current
-    if (editor && editor.innerHTML !== value) editor.innerHTML = value
+    if (editor && pendingHtml.current === null && editor.innerHTML !== value) editor.innerHTML = value
   }, [value])
 
   const runCommand = (event: MouseEvent<HTMLButtonElement>, command: string, commandValue?: string): void => {
     event.preventDefault()
+    flushChange()
     editorRef.current?.focus()
     if (command === 'formatBlock') document.execCommand(command, false, commandValue)
     else document.execCommand(command, false)
@@ -66,6 +67,7 @@ export default function RichTextEditor({ label, value, onChange, placeholder, on
 
   const insertLink = (event: MouseEvent<HTMLButtonElement>): void => {
     event.preventDefault()
+    flushChange()
     const url = window.prompt('Enter link URL')
     if (!url) return
     editorRef.current?.focus()
@@ -75,6 +77,7 @@ export default function RichTextEditor({ label, value, onChange, placeholder, on
 
   const insertImage = async (event: MouseEvent<HTMLButtonElement>): Promise<void> => {
     event.preventDefault()
+    flushChange()
     const url = await onInsertImage()
     if (!url) return
     editorRef.current?.focus()
