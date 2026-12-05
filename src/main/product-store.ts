@@ -77,11 +77,16 @@ export function saveProduct(input: unknown): ProductSummary {
       if (job && ['published', 'needs_attention', 'retry_wait', 'paused_offline'].includes(job.status)) {
         db.prepare("UPDATE publishing_jobs SET status='queued', attempts=0, last_error='', next_attempt_at=NULL, updated_at=? WHERE id=?").run(now, job.id)
         db.prepare("UPDATE products SET status='queued' WHERE id=?").run(product.id)
+      } else if (!job) {
+        db.prepare(`INSERT INTO publishing_jobs (id, product_id, site_id, status, created_at, updated_at)
+          VALUES (?, ?, ?, 'queued', ?, ?)`).run(randomUUID(), product.id, product.siteId, now, now)
+        db.prepare("UPDATE products SET status='queued' WHERE id=?").run(product.id)
       }
     })()
     return listProducts().find(item => item.id === product.id)!
   }
   const id = randomUUID()
+  db.transaction(() => {
   db.prepare(`
     INSERT INTO products (
       id, site_id, name, description, short_description, sku, regular_price, sale_price,
@@ -97,6 +102,10 @@ export function saveProduct(input: unknown): ProductSummary {
     isVirtual: product.isVirtual ? 1 : 0, isDownloadable: product.isDownloadable ? 1 : 0,
     downloadFilePath: product.downloadFilePath, categoryIds: JSON.stringify(product.categoryIds), imageUrl: product.imageUrl, now
   })
+  db.prepare(`INSERT INTO publishing_jobs (id, product_id, site_id, status, created_at, updated_at)
+    VALUES (?, ?, ?, 'queued', ?, ?)`).run(randomUUID(), id, product.siteId, now, now)
+  db.prepare("UPDATE products SET status='queued' WHERE id=?").run(id)
+  })()
   return listProducts().find(item => item.id === id)!
 }
 
