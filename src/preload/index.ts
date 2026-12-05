@@ -18,6 +18,10 @@ type ProductInput = {
 contextBridge.exposeInMainWorld('appInfo', { platform: process.platform, version: '0.1.0' })
 contextBridge.exposeInMainWorld('siteApi', {
   list: (): Promise<SiteSummary[]> => ipcRenderer.invoke('sites:list'),
+  listCredentialProfiles: () => ipcRenderer.invoke('credentials:list'),
+  saveCredentialProfile: (input: { name: string; username: string; password: string }) => ipcRenderer.invoke('credentials:save', input),
+  getCredentialProfile: (id: string) => ipcRenderer.invoke('credentials:get', id),
+  deleteCredentialProfile: (id: string) => ipcRenderer.invoke('credentials:delete', id),
   create: (input: SiteInput): Promise<SiteSummary> => ipcRenderer.invoke('sites:create', input),
   delete: (id: string): Promise<{ success: true }> => ipcRenderer.invoke('sites:delete', id),
   testConnection: (input: SiteInput): Promise<{ ok: true; message: string; siteName: string }> =>
