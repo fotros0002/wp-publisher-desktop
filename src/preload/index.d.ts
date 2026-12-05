@@ -20,6 +20,16 @@ declare global {
         name: string; url: string; platform: 'wordpress' | 'woocommerce'
         credentials: { username?: string; password?: string; consumerKey?: string; consumerSecret?: string }
       }) => Promise<{ ok: true; message: string; siteName: string }>
+      syncProductCategories: (siteId: string) => Promise<{ count: number }>
     }
+    productApi: {
+      list: () => Promise<Array<{ id: string; siteId: string; siteName: string; name: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; status: string; createdAt: string; updatedAt: string }>>
+      create: (input: { siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[] }) => Promise<unknown>
+      searchCategories: (siteId: string, query: string) => Promise<Array<{ id: number; name: string; parent: number; count: number }>>
+      delete: (id: string) => Promise<{ success: true }>
+      queue: (id: string) => Promise<{ success: true }>
+    }
+    queueApi: { list: () => Promise<Array<{ id: string; status: string; attempts: number; last_error: string; created_at: string; product_name: string; site_name: string }>> }
+    mediaApi: { selectPdf: () => Promise<{ fileName: string; localPath: string; size: number } | null> }
   }
 }
