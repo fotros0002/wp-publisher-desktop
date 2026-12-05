@@ -60,7 +60,7 @@ export function listSites(): SiteSummary[] {
 export async function testSiteConnection(input: unknown): Promise<{ ok: true; message: string; siteName: string }> {
   const parsed = siteInputSchema.parse(input)
   const baseUrl = normalizeUrl(parsed.url)
-  const wpAuth = `${parsed.credentials.username}:${parsed.credentials.password.replace(/\\s+/g, ' ').trim()}`
+  const wpAuth = `${parsed.credentials.username}:${parsed.credentials.password.replace(/\s+/g, ' ').trim()}`
   const wcAuth = `${parsed.credentials.consumerKey}:${parsed.credentials.consumerSecret}`
   if (parsed.platform === 'woocommerce' && (!parsed.credentials.consumerKey || !parsed.credentials.consumerSecret)) {
     throw new Error('Enter both WooCommerce API key and secret.')
