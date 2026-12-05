@@ -32,14 +32,16 @@ function mapProduct(row: Record<string, unknown>): ProductSummary {
     isDownloadable: Boolean(row.is_downloadable), downloadFilePath: String(row.download_file_path), imageUrl: String(row.image_url || ''),
     description: String(row.description || ''), shortDescription: String(row.short_description || ''),
     categoryIds: JSON.parse(String(row.category_ids_json || '[]')) as number[],
-    status: String(row.status), createdAt: String(row.created_at), updatedAt: String(row.updated_at)
+    status: String(row.display_status || row.status), createdAt: String(row.created_at), updatedAt: String(row.updated_at)
   }
 }
 
 export function listProducts(): ProductSummary[] {
   return (getDatabase().prepare(`
-    SELECT p.*, s.name AS site_name FROM products p
-    JOIN sites s ON s.id = p.site_id ORDER BY p.updated_at DESC
+    SELECT p.*, s.name AS site_name,
+      CASE WHEN j.status = 'publishing' THEN 'publishing' ELSE p.status END AS display_status
+    FROM products p JOIN sites s ON s.id = p.site_id
+    LEFT JOIN publishing_jobs j ON j.product_id = p.id ORDER BY p.updated_at DESC
   `).all() as Record<string, unknown>[]).map(mapProduct)
 }
 
