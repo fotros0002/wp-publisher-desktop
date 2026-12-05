@@ -139,7 +139,7 @@ export default function ProductsPage(): JSX.Element {
       await window.siteApi.update({ id: site.id, ...input })
       setCredentialRepair(false); setSuccess(t('siteCredentialsSaved')); setError(''); setCategoryError('')
       if (creating) {
-        try { const rows = await window.productApi.listCategories(site.id); setAllCategories(rows); setCategoryResults(rows) }
+        try { await window.siteApi.syncProductCategories(site.id); const rows = await window.productApi.listCategories(site.id); setAllCategories(rows); setCategoryResults(rows) }
         catch { /* Refresh is available when the editor is reopened. */ }
       }
     } catch (reason) {
@@ -382,7 +382,7 @@ export default function ProductsPage(): JSX.Element {
     </section>
     {credentialRepair && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !credentialRepairBusy) setCredentialRepair(false) }}>
       <section className="site-detail-modal credential-repair-modal" role="dialog" aria-modal="true" aria-labelledby="product-credential-title">
-        <div className="panel-heading"><div><span className="eyebrow">{t('siteCredentialsRequired')}</span><h3 id="product-credential-title">{sites.find(site => site.id === form.siteId)?.name}</h3></div><button className="icon-button" disabled={credentialRepairBusy} onClick={() => setCredentialRepair(false)}><X size={18}/></button></div>
+        <div className="panel-heading"><div><span className="eyebrow">{t('siteCredentialsRequired')}</span><h3 id="product-credential-title">{sites.find(site => site.id === form.siteId)?.name}</h3></div><button className="icon-button" disabled={credentialRepairBusy} onClick={() => { setCredentialRepair(false); setCredentialValues({ username: '', password: '', consumerKey: '', consumerSecret: '' }) }}><X size={18}/></button></div>
         <div className="wizard-review-icon"><KeyRound size={26}/></div>
         <p className="credential-repair-intro">{t('credentialRepairHint')}</p>
         {credentialRepairError && <div className="notice error">{credentialRepairError}</div>}
@@ -396,7 +396,7 @@ export default function ProductsPage(): JSX.Element {
             </>}
           </div>
           <div className="helper-note"><ShieldCheck size={17}/><span>{t('credentialRepairSecurity')}</span></div>
-          <div className="form-actions"><button type="button" className="secondary-button" disabled={credentialRepairBusy} onClick={() => setCredentialRepair(false)}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={credentialRepairBusy}>{credentialRepairBusy ? t('testing') : t('verifySaveAndResume')}</button></div>
+          <div className="form-actions"><button type="button" className="secondary-button" disabled={credentialRepairBusy} onClick={() => { setCredentialRepair(false); setCredentialValues({ username: '', password: '', consumerKey: '', consumerSecret: '' }) }}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={credentialRepairBusy}>{credentialRepairBusy ? t('testing') : t('verifySaveAndResume')}</button></div>
         </form>
       </section>
     </div>}
