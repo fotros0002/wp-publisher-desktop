@@ -311,7 +311,7 @@ export async function checkStoreHealth(): Promise<void> {
         const isWoo = site.platform === 'woocommerce'
         const token = isWoo
           ? Buffer.from(`${auth.consumerKey || ''}:${auth.consumerSecret || ''}`).toString('base64')
-          : Buffer.from(`${auth.username || ''}:${(auth.password || '').replace(/\\s+/g, ' ').trim()}`).toString('base64')
+          : Buffer.from(`${auth.username || ''}:${(auth.password || '').replace(/\s+/g, ' ').trim()}`).toString('base64')
         const endpoint = isWoo ? 'wc/v3/products?per_page=1' : 'wp/v2/users/me'
         const response = await fetch(`${site.url}/wp-json/${endpoint}`, {
           headers: { Authorization: `Basic ${token}`, Accept: 'application/json' },
