@@ -242,6 +242,14 @@ export async function createWooProductCategory(siteIdInput: unknown, nameInput: 
   return category
 }
 
+export function listCachedWooProductCategories(siteIdInput: unknown): WooProductCategory[] {
+  const siteId = z.string().uuid().parse(siteIdInput)
+  return getDatabase().prepare(`
+    SELECT category_id AS id, name, parent, product_count AS count
+    FROM product_categories WHERE site_id = ? ORDER BY name COLLATE NOCASE
+  `).all(siteId) as WooProductCategory[]
+}
+
 export async function searchWooProductCategories(siteIdInput: unknown, queryInput: unknown): Promise<WooProductCategory[]> {
   const siteId = z.string().uuid().parse(siteIdInput)
   const query = z.string().trim().max(100).parse(queryInput)
