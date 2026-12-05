@@ -17,7 +17,7 @@ export default function HealthPanel(): JSX.Element {
       catch { if (alive) setError(t('healthUnavailable')) }
     }
     void load()
-    const timer = window.setInterval(() => void load(), 30000)
+    const timer = window.setInterval(() => void load(), 60000)
     return () => { alive = false; window.clearInterval(timer) }
   }, [t])
   const checkNow = async (): Promise<void> => {
