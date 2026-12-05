@@ -154,11 +154,6 @@ export default function App(): JSX.Element {
             <div className="welcome-icon"><Package size={42} /></div>
           </section>
           <HealthPanel />
-          <section className="stats-grid">
-            <Stat icon={<Globe2 />} label={t('connectedSites')} value={String(sites.length)} />
-            <Stat icon={<Clock3 />} label={t('queuedJobs')} value="0" />
-            <Stat icon={<CheckCircle2 />} label={t('published')} value="0" />
-          </section>
           <section className="panel dashboard-sites">
             <div className="panel-heading"><div><h3>{t('yourSites')}</h3><p>{t('sitesDashboardHint')}</p></div><button className="primary-button compact" onClick={() => { setActive('sites'); setShowForm(true) }}><Plus size={16} />{t('addSite')}</button></div>
             {loading ? <div className="loading-line"><RefreshCw size={17} className="spin" />{t('loading')}</div> :

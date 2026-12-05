@@ -1,4 +1,5 @@
 import { safeStorage, net } from 'electron'
+import { randomUUID } from 'node:crypto'
 import { getDatabase } from './database'
 
 type JobRow = {
@@ -190,7 +191,7 @@ export async function checkStoreHealth(): Promise<void> {
       if (!ok) message = `HTTP ${response.status}`
     } catch (error) { message = error instanceof Error ? error.message : 'Connection failed' }
     db.prepare(`INSERT INTO site_health_checks (id, site_id, checked_at, ok, latency_ms, http_status, message)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`).run(crypto.randomUUID(), site.id, new Date().toISOString(), ok ? 1 : 0, Date.now() - started, code, message.slice(0, 500))
+      VALUES (?, ?, ?, ?, ?, ?, ?)`).run(randomUUID(), site.id, new Date().toISOString(), ok ? 1 : 0, Date.now() - started, code, message.slice(0, 500))
   }
 }
 

@@ -190,6 +190,14 @@ export default function ProductsPage(): JSX.Element {
     finally { setSaving(false) }
   }
 
+  const enqueue = async (product: Product): Promise<void> => {
+    try {
+      await window.productApi.queue(product.id)
+      setSuccess(t('productQueued'))
+      await refresh()
+    } catch (reason) { setError(reason instanceof Error ? reason.message : t('queueLoadError')) }
+  }
+
   const remove = async (product: Product): Promise<void> => {
     if (!window.confirm(t('confirmDeleteDraft', { name: product.name }))) return
     try {

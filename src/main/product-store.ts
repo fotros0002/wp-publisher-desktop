@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getDatabase } from './database'
 
 const productSchema = z.object({
+  id: z.string().uuid().optional(),
   siteId: z.string().uuid(),
   name: z.string().trim().min(1).max(200),
   description: z.string().max(50000).default(''),
@@ -20,7 +21,7 @@ const productSchema = z.object({
 export type ProductSummary = {
   id: string; siteId: string; siteName: string; name: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
-  downloadFilePath: string; imageUrl: string; status: string; createdAt: string; updatedAt: string
+  downloadFilePath: string; imageUrl: string; description: string; shortDescription: string; categoryIds: number[]; status: string; createdAt: string; updatedAt: string
 }
 
 function mapProduct(row: Record<string, unknown>): ProductSummary {
@@ -48,8 +49,34 @@ export function saveProduct(input: unknown): ProductSummary {
   if (product.isDownloadable && !product.downloadFilePath) {
     throw new Error('Select the PDF file for this downloadable product.')
   }
-  const id = randomUUID()
   const now = new Date().toISOString()
+  if (product.id) {
+    const existing = db.prepare('SELECT id, site_id, status FROM products WHERE id = ?').get(product.id) as
+      { id: string; site_id: string; status: string } | undefined
+    if (!existing || existing.site_id !== product.siteId) throw new Error('Product not found for this website.')
+    const job = db.prepare('SELECT id, status, remote_product_id FROM publishing_jobs WHERE product_id = ?').get(product.id) as
+      { id: string; status: string; remote_product_id: string } | undefined
+    if (job?.status === 'publishing') throw new Error('This product is currently being published. Try editing it again when the operation finishes.')
+    if (existing.status === 'published' && !job?.remote_product_id) throw new Error('The remote product ID is missing; this product cannot safely be updated.')
+    db.transaction(() => {
+      db.prepare(`UPDATE products SET name=@name, description=@description, short_description=@shortDescription,
+        sku=@sku, regular_price=@regularPrice, sale_price=@salePrice, is_virtual=@isVirtual,
+        is_downloadable=@isDownloadable, download_file_path=@downloadFilePath,
+        category_ids_json=@categoryIds, image_url=@imageUrl, updated_at=@now WHERE id=@id`).run({
+        id: product.id, name: product.name, description: product.description, shortDescription: product.shortDescription,
+        sku: product.sku, regularPrice: product.regularPrice, salePrice: product.salePrice,
+        isVirtual: product.isVirtual ? 1 : 0, isDownloadable: product.isDownloadable ? 1 : 0,
+        downloadFilePath: product.downloadFilePath, categoryIds: JSON.stringify(product.categoryIds),
+        imageUrl: product.imageUrl, now
+      })
+      if (job && ['published', 'needs_attention', 'retry_wait', 'paused_offline'].includes(job.status)) {
+        db.prepare("UPDATE publishing_jobs SET status='queued', attempts=0, last_error='', next_attempt_at=NULL, updated_at=? WHERE id=?").run(now, job.id)
+        db.prepare("UPDATE products SET status='queued' WHERE id=?").run(product.id)
+      }
+    })()
+    return listProducts().find(item => item.id === product.id)!
+  }
+  const id = randomUUID()
   db.prepare(`
     INSERT INTO products (
       id, site_id, name, description, short_description, sku, regular_price, sale_price,
@@ -87,12 +114,18 @@ export function listPublishingQueue(): Array<Record<string, unknown>> {
 export function queueProduct(id: unknown): { success: true } {
   const validId = z.string().uuid().parse(id)
   const db = getDatabase()
-  const product = db.prepare("SELECT id, site_id FROM products WHERE id = ? AND status = 'draft'").get(validId) as { id: string; site_id: string } | undefined
+  const product = db.prepare("SELECT id, site_id, status FROM products WHERE id = ? AND status IN ('draft','needs_attention')").get(validId) as { id: string; site_id: string; status: string } | undefined
   if (!product) throw new Error('Draft not found or already queued.')
   const now = new Date().toISOString()
   db.transaction(() => {
-    db.prepare(`INSERT INTO publishing_jobs (id, product_id, site_id, status, created_at, updated_at)
-      VALUES (?, ?, ?, 'queued', ?, ?)`).run(randomUUID(), product.id, product.site_id, now, now)
+    const existing = db.prepare('SELECT id, status FROM publishing_jobs WHERE product_id = ?').get(validId) as { id: string; status: string } | undefined
+    if (existing) {
+      if (existing.status === 'publishing') throw new Error('This product is currently being published.')
+      db.prepare("UPDATE publishing_jobs SET status='queued', attempts=0, last_error='', next_attempt_at=NULL, updated_at=? WHERE id=?").run(now, existing.id)
+    } else {
+      db.prepare(`INSERT INTO publishing_jobs (id, product_id, site_id, status, created_at, updated_at)
+        VALUES (?, ?, ?, 'queued', ?, ?)`).run(randomUUID(), product.id, product.site_id, now, now)
+    }
     db.prepare("UPDATE products SET status = 'queued', updated_at = ? WHERE id = ?").run(now, validId)
   })()
   return { success: true }

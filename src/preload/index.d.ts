@@ -28,7 +28,7 @@ declare global {
     }
     productApi: {
       list: () => Promise<Array<{ id: string; siteId: string; siteName: string; name: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; imageUrl: string; status: string; createdAt: string; updatedAt: string }>>
-      create: (input: { siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]; imageUrl: string }) => Promise<unknown>
+      create: (input: { id?: string; siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]; imageUrl: string }) => Promise<unknown>
       listCategories: (siteId: string) => Promise<Array<{ id: number; name: string; parent: number; count: number }>>
       searchCategories: (siteId: string, query: string) => Promise<Array<{ id: number; name: string; parent: number; count: number }>>
       createCategory: (siteId: string, name: string, parent: number) => Promise<{ id: number; name: string; parent: number; count: number }>

@@ -10,7 +10,7 @@ type SiteInput = {
   credentials: { username?: string; password?: string; consumerKey?: string; consumerSecret?: string }
 }
 type ProductInput = {
-  siteId: string; name: string; description: string; shortDescription: string
+  id?: string; siteId: string; name: string; description: string; shortDescription: string
   sku: string; regularPrice: string; salePrice: string
   isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]; imageUrl: string
 }
