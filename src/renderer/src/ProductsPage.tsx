@@ -7,7 +7,7 @@ type Site = { id: string; name: string; url: string; platform: 'wordpress' | 'wo
 type Product = {
   id: string; siteId: string; siteName: string; name: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
-  downloadFilePath: string; status: string; description: string; shortDescription: string
+  downloadFilePath: string; productFiles: Array<{ id: string; fileName: string; localPath: string; size: number; mimeType: string; remoteUrl?: string }>; status: string; description: string; shortDescription: string
   imageUrl: string; categoryIds: number[]
 }
 type Category = { id: number; name: string; parent: number; count: number }
@@ -49,6 +49,8 @@ export default function ProductsPage(): JSX.Element {
   const [newCategoryName, setNewCategoryName] = useState('')
   const [newCategoryParent, setNewCategoryParent] = useState('0')
   const [creatingCategory, setCreatingCategory] = useState(false)
+  const [productFiles, setProductFiles] = useState<Array<{ id: string; fileName: string; localPath: string; size: number; mimeType: string; remoteUrl?: string }>>([])
+  const [filesUploading, setFilesUploading] = useState(false)
   const [imageUploading, setImageUploading] = useState(false)
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false)
   const [imagePreviewSrc, setImagePreviewSrc] = useState('')
@@ -236,13 +238,16 @@ export default function ProductsPage(): JSX.Element {
     } finally { setImageUploading(false) }
   }
 
-  const choosePdf = async (): Promise<void> => {
-    setError('')
+  const chooseProductFiles = async (): Promise<void> => {
+    if (filesUploading) return
+    setFilesUploading(true); setError('')
     try {
-      const file = await window.mediaApi.selectPdf()
-      if (file) setForm(current => ({ ...current, downloadFilePath: file.localPath, downloadFileName: file.fileName }))
+      const selected = await window.mediaApi.selectProductFiles()
+      if (selected.length) setProductFiles(current => [...current, ...selected.map(file => ({ ...file, id: crypto.randomUUID() }))].slice(0, 30))
     } catch (reason) { setError(reason instanceof Error ? reason.message : t('fileSelectError')) }
+    finally { setFilesUploading(false) }
   }
+  const removeProductFile = (id: string): void => setProductFiles(current => current.filter(file => file.id !== id))
 
   const save = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
@@ -255,11 +260,11 @@ export default function ProductsPage(): JSX.Element {
         shortDescription: form.shortDescription, sku: form.sku,
         regularPrice: form.regularPrice, salePrice: form.salePrice,
         isVirtual: form.isVirtual, isDownloadable: form.isDownloadable,
-        downloadFilePath: form.downloadFilePath,
+        downloadFilePath: '', productFiles,
         categoryIds: selectedCategories.map(category => category.id), imageUrl: form.imageUrl
       })
       setSuccess(t(editingId ? 'productUpdated' : 'draftSaved')); setForm({ ...initial, siteId: sites[0]?.id || '' })
-      setSelectedCategories([]); setCategoryQuery(''); setEditingId(null); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('')
+      setSelectedCategories([]); setProductFiles([]); setCategoryQuery(''); setEditingId(null); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('')
       setCreating(false); await refresh()
     } catch (reason) { setError(reason instanceof Error ? reason.message : t('draftSaveError')) }
     finally { setSaving(false) }
@@ -268,6 +273,7 @@ export default function ProductsPage(): JSX.Element {
   const edit = async (product: Product): Promise<void> => {
     setError(''); setSuccess(''); setViewing(null); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('')
     setEditingId(product.id)
+    setProductFiles(product.productFiles || [])
     setForm({
       siteId: product.siteId, name: product.name, description: product.description || '',
       shortDescription: product.shortDescription || '', sku: product.sku || '',
@@ -380,11 +386,18 @@ export default function ProductsPage(): JSX.Element {
             <label className="check-label"><input type="checkbox" checked={form.isVirtual} onChange={e => setForm({ ...form, isVirtual: e.target.checked })}/>{t('virtualProduct')}</label>
             <label className="check-label"><input type="checkbox" checked={form.isDownloadable} onChange={e => setForm({ ...form, isDownloadable: e.target.checked })}/>{t('downloadableProduct')}</label>
           </div>
-          {form.isDownloadable && <div className="full-field file-picker">
-            <button type="button" className="secondary-button" onClick={() => void choosePdf()}><Upload size={17}/>{t('choosePdf')}</button>
-            {form.downloadFileName && <span><FileText size={16}/>{form.downloadFileName}</span>}
-            <small>{t('pdfLocalNote')}</small>
-          </div>}
+          <div className="full-field product-attachments">
+            <div className="attachments-heading"><div><strong>{t('productAttachments')}</strong><small>{t('productAttachmentsHint')}</small></div>
+              <button type="button" className="secondary-button" disabled={filesUploading || productFiles.length >= 30} onClick={() => void chooseProductFiles()}><Upload size={17}/>{filesUploading ? t('filesSelecting') : t('addProductFiles')}</button>
+            </div>
+            {productFiles.length === 0 ? <p className="attachments-empty">{t('noProductFiles')}</p> :
+              <div className="attachment-list">{productFiles.map(file => <div className="attachment-row" key={file.id}>
+                <span className="attachment-icon"><FileText size={18}/></span>
+                <span className="attachment-info"><strong>{file.fileName}</strong><small>{formatBytes(file.size)} · {file.mimeType}</small></span>
+                <button type="button" className="icon-button danger" title={t('removeProductFile')} aria-label={t('removeProductFile')} onClick={() => removeProductFile(file.id)}><Trash2 size={16}/></button>
+              </div>)}</div>}
+            <small className="attachments-note">{t('productAttachmentsLimit')}</small>
+          </div>
         </div>
         <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setCreating(false); setEditingId(null) }}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={saving}>{saving ? t('saving') : <><Send size={17}/>{t('saveAndPublish')}</>}</button></div>
       </form>}
