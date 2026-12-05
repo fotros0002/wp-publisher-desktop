@@ -22,6 +22,12 @@ const initial: FormState = {
   downloadFilePath: '', downloadFileName: '', imageUrl: ''
 }
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
 function categoryDepth(category: Category, categories: Category[]): number {
   const byId = new Map(categories.map(item => [item.id, item]))
   let parentId = category.parent
@@ -59,6 +65,9 @@ export default function ProductsPage(): JSX.Element {
   const [newCategoryParent, setNewCategoryParent] = useState('0')
   const [creatingCategory, setCreatingCategory] = useState(false)
   const [imageUploading, setImageUploading] = useState(false)
+  const [imagePreviewOpen, setImagePreviewOpen] = useState(false)
+  const [imagePreviewSrc, setImagePreviewSrc] = useState('')
+  const [imageStats, setImageStats] = useState<{ originalBytes: number; optimizedBytes: number } | null>(null)
   const [credentialRepair, setCredentialRepair] = useState(false)
   const [credentialRepairError, setCredentialRepairError] = useState('')
   const [credentialRepairBusy, setCredentialRepairBusy] = useState(false)
@@ -75,6 +84,7 @@ export default function ProductsPage(): JSX.Element {
     finally { setLoading(false) }
   }
   useEffect(() => { void refresh() }, [])
+  useEffect(() => () => { if (imagePreviewSrc.startsWith('blob:')) URL.revokeObjectURL(imagePreviewSrc) }, [imagePreviewSrc])
 
   useEffect(() => {
     if (!creating || !form.siteId) {
@@ -168,7 +178,7 @@ export default function ProductsPage(): JSX.Element {
     } finally { setCreatingCategory(false) }
   }
 
-  const uploadImage = async (): Promise<string | null> => {
+  const uploadImage = async (trackAsFeatured = false): Promise<string | null> => {
     if (!form.siteId || imageUploading) return null
     setImageUploading(true); setError('')
     try {
@@ -193,6 +203,10 @@ export default function ProductsPage(): JSX.Element {
         reader.readAsDataURL(blob)
       })
       const base64 = dataUrl.split(',')[1]
+      if (trackAsFeatured) {
+        setImageStats({ originalBytes: selected.size, optimizedBytes: blob.size })
+        setImagePreviewSrc(URL.createObjectURL(blob))
+      }
       const stem = selected.fileName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100) || 'product-image'
       if (!navigator.onLine) {
         const local = await window.mediaApi.storeWebp(`${stem}.webp`, base64)
@@ -242,14 +256,14 @@ export default function ProductsPage(): JSX.Element {
         categoryIds: selectedCategories.map(category => category.id), imageUrl: form.imageUrl
       })
       setSuccess(t(editingId ? 'productUpdated' : 'draftSaved')); setForm({ ...initial, siteId: sites[0]?.id || '' })
-      setSelectedCategories([]); setCategoryQuery(''); setEditingId(null)
+      setSelectedCategories([]); setCategoryQuery(''); setEditingId(null); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('')
       setCreating(false); await refresh()
     } catch (reason) { setError(reason instanceof Error ? reason.message : t('draftSaveError')) }
     finally { setSaving(false) }
   }
 
   const edit = async (product: Product): Promise<void> => {
-    setError(''); setSuccess(''); setViewing(null)
+    setError(''); setSuccess(''); setViewing(null); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('')
     setEditingId(product.id)
     setForm({
       siteId: product.siteId, name: product.name, description: product.description || '',
@@ -343,8 +357,14 @@ export default function ProductsPage(): JSX.Element {
 
           <div className="full-field featured-image-picker">
             <span className="editor-label">{t('featuredProductImage')}</span>
-            <button type="button" className="secondary-button" disabled={imageUploading} onClick={async () => { const url = await uploadImage(); if (url) setForm(current => ({ ...current, imageUrl: url })) }}>{imageUploading ? t('imageUploading') : t('chooseProductImage')}</button>
-            {form.imageUrl && <div className="featured-image-preview">{form.imageUrl.startsWith('wp-local-media://') ? <span>{t('imageSavedOffline')}</span> : <img src={form.imageUrl} alt={t('featuredProductImage')} />}<button type="button" className="secondary-button" onClick={() => setForm(current => ({ ...current, imageUrl: '' }))}>{t('removeProductImage')}</button></div>}
+            <button type="button" className="secondary-button" disabled={imageUploading} onClick={async () => { const url = await uploadImage(true); if (url) setForm(current => ({ ...current, imageUrl: url })) }}>{imageUploading ? t('imageUploading') : t('chooseProductImage')}</button>
+            {form.imageUrl && <div className="featured-image-preview">
+              {(imagePreviewSrc || form.imageUrl.startsWith('https://')) ? <button type="button" className="featured-image-open" onClick={() => setImagePreviewOpen(true)} aria-label={t('openImagePreview')}><img src={imagePreviewSrc || form.imageUrl} alt={t('featuredProductImage')} /><span>{t('clickToEnlarge')}</span></button> : <span>{t('imageSavedOffline')}</span>}
+              <div className="featured-image-actions">
+                {imageStats && <div className="image-size-summary"><span>{t('originalImageSize')}: <strong>{formatBytes(imageStats.originalBytes)}</strong></span><span>{t('optimizedImageSize')}: <strong>{formatBytes(imageStats.optimizedBytes)}</strong></span><span>{t('imageSizeReduction')}: <strong>{Math.max(0, Math.round((1 - imageStats.optimizedBytes / Math.max(1, imageStats.originalBytes)) * 100))}%</strong></span></div>}
+                <button type="button" className="secondary-button" onClick={() => { setForm(current => ({ ...current, imageUrl: '' })); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('') }}>{t('removeProductImage')}</button>
+              </div>
+            </div>}
           </div>
           <RichTextEditor label={t('shortDescription')} value={form.shortDescription}
             onChange={shortDescription => setForm(current => ({ ...current, shortDescription }))}
@@ -380,6 +400,13 @@ export default function ProductsPage(): JSX.Element {
           {product.status === 'draft' && <button className="icon-button danger" title={t('deleteDraft')} onClick={() => void remove(product)}><Trash2 size={17}/></button>}
         </div>)}</div>}
     </section>
+    {imagePreviewOpen && (imagePreviewSrc || form.imageUrl.startsWith('https://')) && <div className="modal-backdrop image-preview-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setImagePreviewOpen(false) }}>
+      <section className="image-preview-modal" role="dialog" aria-modal="true" aria-labelledby="image-preview-title">
+        <div className="panel-heading"><div><span className="eyebrow">{t('featuredProductImage')}</span><h3 id="image-preview-title">{t('imagePreviewTitle')}</h3></div><button type="button" className="icon-button" onClick={() => setImagePreviewOpen(false)} aria-label={t('close')}><X size={18}/></button></div>
+        <img className="image-preview-full" src={imagePreviewSrc || form.imageUrl} alt={t('featuredProductImage')} />
+        {imageStats && <div className="image-preview-stats"><div><span>{t('originalImageSize')}</span><strong>{formatBytes(imageStats.originalBytes)}</strong></div><div><span>{t('optimizedImageSize')}</span><strong>{formatBytes(imageStats.optimizedBytes)}</strong></div><div><span>{t('imageSizeReduction')}</span><strong>{Math.max(0, Math.round((1 - imageStats.optimizedBytes / Math.max(1, imageStats.originalBytes)) * 100))}%</strong></div></div>}
+      </section>
+    </div>}
     {credentialRepair && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !credentialRepairBusy) setCredentialRepair(false) }}>
       <section className="site-detail-modal credential-repair-modal" role="dialog" aria-modal="true" aria-labelledby="product-credential-title">
         <div className="panel-heading"><div><span className="eyebrow">{t('siteCredentialsRequired')}</span><h3 id="product-credential-title">{sites.find(site => site.id === form.siteId)?.name}</h3></div><button className="icon-button" disabled={credentialRepairBusy} onClick={() => { setCredentialRepair(false); setCredentialValues({ username: '', password: '', consumerKey: '', consumerSecret: '' }) }}><X size={18}/></button></div>
