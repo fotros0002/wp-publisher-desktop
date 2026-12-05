@@ -12,7 +12,7 @@ type SiteInput = {
 type ProductInput = {
   id?: string; siteId: string; name: string; description: string; shortDescription: string
   sku: string; regularPrice: string; salePrice: string
-  isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]; imageUrl: string
+  isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; productFiles: Array<{ id: string; fileName: string; localPath: string; size: number; mimeType: string }>; categoryIds: number[]; imageUrl: string
 }
 
 contextBridge.exposeInMainWorld('appInfo', { platform: process.platform, version: '0.1.0' })
@@ -48,7 +48,7 @@ contextBridge.exposeInMainWorld('healthApi', {
   checkNow: () => ipcRenderer.invoke('health:check-now')
 })
 contextBridge.exposeInMainWorld('mediaApi', {
-  selectPdf: () => ipcRenderer.invoke('media:select-pdf'),
+  selectProductFiles: () => ipcRenderer.invoke('media:select-product-files'),
   selectImage: () => ipcRenderer.invoke('media:select-image'),
   uploadImage: (siteId: string, fileName: string, base64: string) => ipcRenderer.invoke('media:upload-image', siteId, fileName, base64),
   storeWebp: (fileName: string, base64: string) => ipcRenderer.invoke('media:store-webp', fileName, base64)
