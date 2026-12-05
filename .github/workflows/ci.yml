@@ -1,4 +1,4 @@
-name: Desktop CI
+name: Windows Desktop CI
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  verify:
+  verify-and-package:
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -20,5 +20,12 @@ jobs:
         run: npm install
       - name: Type check
         run: npm run typecheck
-      - name: Build desktop application
-        run: npm run build
+      - name: Build Windows installer
+        run: npm run dist:win
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: wp-publisher-desktop-windows-x64
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14
