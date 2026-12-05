@@ -28,21 +28,6 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-function categoryDepth(category: Category, categories: Category[]): number {
-  const byId = new Map(categories.map(item => [item.id, item]))
-  let parentId = category.parent
-  let depth = 0
-  const visited = new Set<number>([category.id])
-  while (parentId > 0 && depth < 30 && !visited.has(parentId)) {
-    visited.add(parentId)
-    const parent = byId.get(parentId)
-    if (!parent) break
-    depth += 1
-    parentId = parent.parent
-  }
-  return depth
-}
-
 export default function ProductsPage(): JSX.Element {
   const { t } = useTranslation()
   const [sites, setSites] = useState<Site[]>([])
