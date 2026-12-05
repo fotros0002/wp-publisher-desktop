@@ -4,6 +4,10 @@ declare global {
   interface Window {
     appInfo: { platform: string; version: string }
     siteApi: {
+      listCredentialProfiles: () => Promise<Array<{ id: string; name: string; createdAt: string; updatedAt: string }>>
+      saveCredentialProfile: (input: { name: string; username: string; password: string }) => Promise<{ id: string; name: string; createdAt: string; updatedAt: string }>
+      getCredentialProfile: (id: string) => Promise<{ username: string; password: string }>
+      deleteCredentialProfile: (id: string) => Promise<{ success: true }>
       list: () => Promise<Array<{
         id: string; name: string; url: string
         platform: 'wordpress' | 'woocommerce'; createdAt: string; updatedAt: string
@@ -23,13 +27,19 @@ declare global {
       syncProductCategories: (siteId: string) => Promise<{ count: number }>
     }
     productApi: {
-      list: () => Promise<Array<{ id: string; siteId: string; siteName: string; name: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; status: string; createdAt: string; updatedAt: string }>>
-      create: (input: { siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[] }) => Promise<unknown>
+      list: () => Promise<Array<{ id: string; siteId: string; siteName: string; name: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; imageUrl: string; status: string; createdAt: string; updatedAt: string }>>
+      create: (input: { siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]; imageUrl: string }) => Promise<unknown>
+      listCategories: (siteId: string) => Promise<Array<{ id: number; name: string; parent: number; count: number }>>
       searchCategories: (siteId: string, query: string) => Promise<Array<{ id: number; name: string; parent: number; count: number }>>
+      createCategory: (siteId: string, name: string, parent: number) => Promise<{ id: number; name: string; parent: number; count: number }>
       delete: (id: string) => Promise<{ success: true }>
       queue: (id: string) => Promise<{ success: true }>
     }
     queueApi: { list: () => Promise<Array<{ id: string; status: string; attempts: number; last_error: string; created_at: string; product_name: string; site_name: string }>> }
-    mediaApi: { selectPdf: () => Promise<{ fileName: string; localPath: string; size: number } | null> }
+    mediaApi: {
+      selectPdf: () => Promise<{ fileName: string; localPath: string; size: number } | null>
+      selectImage: () => Promise<{ fileName: string; mimeType: string; base64: string; size: number } | null>
+      uploadImage: (siteId: string, fileName: string, base64: string) => Promise<{ id: number; url: string }>
+    }
   }
 }

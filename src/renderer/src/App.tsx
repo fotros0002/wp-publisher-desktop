@@ -32,6 +32,7 @@ export default function App(): JSX.Element {
   const { t, i18n } = useTranslation()
   const [active, setActive] = useState('dashboard')
   const [sites, setSites] = useState<Site[]>([])
+  const [credentialProfiles, setCredentialProfiles] = useState<Array<{ id: string; name: string }>>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState<SiteForm>(emptyForm)
@@ -46,7 +47,7 @@ export default function App(): JSX.Element {
     catch { setNotice({ type: 'error', text: t('loadSitesError') }) }
     finally { setLoading(false) }
   }
-  useEffect(() => { void loadSites() }, [])
+  useEffect(() => { void loadSites(); void window.siteApi.listCredentialProfiles().then(setCredentialProfiles).catch(() => undefined) }, [])
 
   const changeLanguage = async (): Promise<void> => {
     const next = isPersian ? 'en' : 'fa'
@@ -57,10 +58,29 @@ export default function App(): JSX.Element {
   const credentials = (): SiteForm => form
   const sitePayload = () => ({
     name: form.name.trim(), url: form.url.trim(), platform: form.platform,
-    credentials: form.platform === 'woocommerce'
-      ? { consumerKey: form.consumerKey.trim(), consumerSecret: form.consumerSecret }
-      : { username: form.username.trim(), password: form.password }
+    credentials: { username: form.username.trim(), password: form.password,
+      ...(form.platform === 'woocommerce' ? { consumerKey: form.consumerKey.trim(), consumerSecret: form.consumerSecret } : {}) }
   })
+  const applyCredentialProfile = async (id: string): Promise<void> => {
+    if (!id) return
+    try {
+      const credentials = await window.siteApi.getCredentialProfile(id)
+      setForm(current => ({ ...current, username: credentials.username, password: credentials.password }))
+    } catch (error) {
+      setNotice({ type: 'error', text: error instanceof Error ? error.message : t('credentialProfileLoadError') })
+    }
+  }
+  const saveCredentialProfile = async (): Promise<void> => {
+    const name = window.prompt(t('credentialProfileNamePrompt'))
+    if (!name?.trim()) return
+    try {
+      const profile = await window.siteApi.saveCredentialProfile({ name: name.trim(), username: form.username.trim(), password: form.password })
+      setCredentialProfiles(current => [...current.filter(item => item.id !== profile.id), profile])
+      setNotice({ type: 'success', text: t('credentialProfileSaved') })
+    } catch (error) {
+      setNotice({ type: 'error', text: error instanceof Error ? error.message : t('credentialProfileSaveError') })
+    }
+  }
   const testConnection = async (): Promise<boolean> => {
     setTesting(true); setNotice(null)
     try {
@@ -160,14 +180,20 @@ export default function App(): JSX.Element {
                     <option value="woocommerce">WooCommerce</option><option value="wordpress">WordPress</option>
                   </select>
                 </label>
-                {form.platform === 'woocommerce' ? <>
+                <label className="full-field">{t('reuseCredentialProfile')}
+                  <select defaultValue="" onChange={event => void applyCredentialProfile(event.target.value)}>
+                    <option value="">{t('chooseCredentialProfile')}</option>
+                    {credentialProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
+                  </select>
+                </label>
+                <label>{t('wpUsername')}<input required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} autoComplete="username" /></label>
+                <label>{t('applicationPassword')}<input required type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} autoComplete="new-password" /></label>
+                {form.platform === 'woocommerce' && <>
                   <label>{t('consumerKey')}<input required value={form.consumerKey} onChange={e => setForm({ ...form, consumerKey: e.target.value })} placeholder="ck_..." dir="ltr" autoComplete="off" /></label>
                   <label>{t('consumerSecret')}<input required type="password" value={form.consumerSecret} onChange={e => setForm({ ...form, consumerSecret: e.target.value })} placeholder="cs_..." dir="ltr" autoComplete="new-password" /></label>
-                </> : <>
-                  <label>{t('wpUsername')}<input required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} autoComplete="username" /></label>
-                  <label>{t('applicationPassword')}<input required type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} autoComplete="new-password" /></label>
                 </>}
               </div>
+              <div className="form-actions profile-save-row"><button type="button" className="secondary-button" disabled={!form.username.trim() || !form.password} onClick={() => void saveCredentialProfile()}>{t('saveCredentialProfile')}</button></div>
               <div className="helper-note"><ShieldCheck size={17} /><span>{form.platform === 'woocommerce' ? t('wooCredentialHelp') : t('wpCredentialHelp')}</span></div>
               <div className="form-actions">
                 <button type="button" className="secondary-button" disabled={testing || saving} onClick={() => void testConnection()}><Wifi size={17} />{testing ? t('testing') : t('testConnection')}</button>

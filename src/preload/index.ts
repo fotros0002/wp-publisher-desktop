@@ -12,12 +12,16 @@ type SiteInput = {
 type ProductInput = {
   siteId: string; name: string; description: string; shortDescription: string
   sku: string; regularPrice: string; salePrice: string
-  isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]
+  isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]; imageUrl: string
 }
 
 contextBridge.exposeInMainWorld('appInfo', { platform: process.platform, version: '0.1.0' })
 contextBridge.exposeInMainWorld('siteApi', {
   list: (): Promise<SiteSummary[]> => ipcRenderer.invoke('sites:list'),
+  listCredentialProfiles: () => ipcRenderer.invoke('credentials:list'),
+  saveCredentialProfile: (input: { name: string; username: string; password: string }) => ipcRenderer.invoke('credentials:save', input),
+  getCredentialProfile: (id: string) => ipcRenderer.invoke('credentials:get', id),
+  deleteCredentialProfile: (id: string) => ipcRenderer.invoke('credentials:delete', id),
   create: (input: SiteInput): Promise<SiteSummary> => ipcRenderer.invoke('sites:create', input),
   delete: (id: string): Promise<{ success: true }> => ipcRenderer.invoke('sites:delete', id),
   testConnection: (input: SiteInput): Promise<{ ok: true; message: string; siteName: string }> =>
@@ -28,10 +32,17 @@ contextBridge.exposeInMainWorld('siteApi', {
 contextBridge.exposeInMainWorld('productApi', {
   list: () => ipcRenderer.invoke('products:list'),
   create: (input: ProductInput) => ipcRenderer.invoke('products:create', input),
+  listCategories: (siteId: string): Promise<Array<{ id: number; name: string; parent: number; count: number }>> => ipcRenderer.invoke('products:list-categories', siteId),
   searchCategories: (siteId: string, query: string): Promise<Array<{ id: number; name: string; parent: number; count: number }>> =>
     ipcRenderer.invoke('products:search-categories', siteId, query),
+  createCategory: (siteId: string, name: string, parent: number): Promise<{ id: number; name: string; parent: number; count: number }> =>
+    ipcRenderer.invoke('products:create-category', siteId, name, parent),
   delete: (id: string) => ipcRenderer.invoke('products:delete', id),
   queue: (id: string) => ipcRenderer.invoke('products:queue', id)
 })
 contextBridge.exposeInMainWorld('queueApi', { list: () => ipcRenderer.invoke('queue:list') })
-contextBridge.exposeInMainWorld('mediaApi', { selectPdf: () => ipcRenderer.invoke('media:select-pdf') })
+contextBridge.exposeInMainWorld('mediaApi', {
+  selectPdf: () => ipcRenderer.invoke('media:select-pdf'),
+  selectImage: () => ipcRenderer.invoke('media:select-image'),
+  uploadImage: (siteId: string, fileName: string, base64: string) => ipcRenderer.invoke('media:upload-image', siteId, fileName, base64)
+})
