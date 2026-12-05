@@ -84,4 +84,4 @@ Products can be edited locally. Editing a published product reuses its saved Woo
 **Validation:** Windows CI runs TypeScript type checking and an application build only. It does not create an installer. A successful CI build is not a substitute for end-to-end testing against a WooCommerce staging store, especially for interrupted requests, SKU conflicts, downloadable-file uploads, media permissions, and offline/reconnect scenarios.
 
 
-Offline image note: WebP media selected while offline is stored in the application data directory and uploaded by the publishing worker when the store is reachable.
+Offline image note: WebP media selected while offline is stored in the application data directory, referenced by a local marker in the draft, and uploaded by the publishing worker when the store is reachable.
