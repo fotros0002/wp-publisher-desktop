@@ -36,7 +36,10 @@ declare global {
       queue: (id: string) => Promise<{ success: true }>
     }
     queueApi: { list: () => Promise<Array<{ id: string; status: string; attempts: number; last_error: string; created_at: string; product_name: string; site_name: string }>>; retry: (id: string) => Promise<{ success: true }> }
-    healthApi: { overview: () => Promise<{ internetOnline: boolean; sampledAt: string; sites: Array<{ id: string; name: string; url: string; platform: string; online: number | null; latency_ms: number | null; last_checked: string | null; checks_24h: number; uptime_24h: number; checks_7d: number; uptime_7d: number; checks_30d: number; uptime_30d: number }>; history: Array<{ site_id: string; checked_at: string; ok: number; latency_ms: number }>; queue: Array<{ status: string; count: number }> }> }
+    healthApi: {
+      overview: () => Promise<{ internetOnline: boolean; sampledAt: string; sites: Array<{ id: string; name: string; url: string; platform: string; online: number | null; latency_ms: number | null; last_checked: string | null; api_ok: number | null; api_http_status: number | null; api_message: string; checks_24h: number; uptime_24h: number; checks_7d: number; uptime_7d: number; checks_30d: number; uptime_30d: number }>; history: Array<{ site_id: string; checked_at: string; ok: number; latency_ms: number }>; queue: Array<{ status: string; count: number }> }>
+      checkNow: () => Promise<{ internetOnline: boolean; sampledAt: string; sites: Array<{ id: string; name: string; url: string; platform: string; online: number | null; latency_ms: number | null; last_checked: string | null; api_ok: number | null; api_http_status: number | null; api_message: string; checks_24h: number; uptime_24h: number; checks_7d: number; uptime_7d: number; checks_30d: number; uptime_30d: number }>; history: Array<{ site_id: string; checked_at: string; ok: number; latency_ms: number }>; queue: Array<{ status: string; count: number }> }>
+    }
     mediaApi: {
       selectPdf: () => Promise<{ fileName: string; localPath: string; size: number } | null>
       selectImage: () => Promise<{ fileName: string; mimeType: string; base64: string; size: number } | null>
