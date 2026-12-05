@@ -16,7 +16,16 @@ const resources = {
     noSites:'هنوز سایتی اضافه نشده است',noSitesHint:'اولین سایت وردپرس یا ووکامرس خود را اضافه کنید. اطلاعات اتصال شما رمزگذاری می‌شود.',siteCount:'{{count}} سایت ثبت‌شده',
     confirmDelete:'سایت «{{name}}» حذف شود؟',deleteSite:'حذف سایت',refresh:'بارگذاری مجدد',loading:'در حال بارگذاری…',close:'بستن',
     comingSoonTitle:'این بخش در مرحله بعد فعال می‌شود',comingSoonDescription:'در حال تکمیل امکانات این قسمت هستیم. مدیریت سایت‌ها و آزمایش اتصال در حال حاضر فعال است.',
-    donation:'حمایت مالی',donationNetworkEthereum:'شبکه دریافت: Ethereum Mainnet (Chain ID: 1). هنگام ارسال، حتماً شبکه Ethereum را انتخاب کنید.',copy:'کپی'
+    donation:'حمایت مالی',donationNetworkEthereum:'شبکه دریافت: Ethereum Mainnet (Chain ID: 1). هنگام ارسال، حتماً شبکه Ethereum را انتخاب کنید.',copy:'کپی',
+    productWorkspace:'فضای مدیریت محصولات',productWorkspaceHint:'پیش‌نویس محصولات ووکامرس را حتی بدون اینترنت آماده کنید.',newProduct:'محصول جدید',
+    createProductDraft:'ساخت پیش‌نویس محصول',offlineDraftNote:'اطلاعات این پیش‌نویس روی همین کامپیوتر ذخیره می‌شود.',noWooSites:'سایت ووکامرسی متصل ندارید',connectWooFirst:'ابتدا از بخش سایت‌ها یک فروشگاه WooCommerce متصل کنید.',
+    destinationSite:'سایت مقصد',productName:'نام محصول',sku:'شناسه محصول (SKU)',regularPrice:'قیمت اصلی',salePrice:'قیمت فروش ویژه',
+    shortDescription:'توضیح کوتاه',fullDescription:'توضیحات کامل',virtualProduct:'محصول مجازی (بدون ارسال فیزیکی)',downloadableProduct:'محصول دانلودی',
+    choosePdf:'انتخاب فایل PDF',pdfLocalNote:'فایل PDF به‌صورت محلی کپی و نگهداری می‌شود (حداکثر ۱۰۰ مگابایت).',cancel:'انصراف',saveDraft:'ذخیره پیش‌نویس',
+    productDrafts:'پیش‌نویس‌های محصول',draftsStoredLocally:'پیش‌نویس‌ها روی همین دستگاه ذخیره می‌شوند.',noProductDrafts:'هنوز پیش‌نویسی ندارید',noProductDraftsHint:'برای شروع، محصول جدید بسازید.',
+    draftSaved:'پیش‌نویس محصول ذخیره شد.',draftSaveError:'ذخیره پیش‌نویس ناموفق بود.',productsLoadError:'بارگذاری محصولات انجام نشد.',
+    fileSelectError:'انتخاب فایل ناموفق بود.',confirmDeleteDraft:'پیش‌نویس «{{name}}» حذف شود؟',draftDeleteError:'حذف پیش‌نویس ناموفق بود.',
+    deleteDraft:'حذف پیش‌نویس',draftStatus:'پیش‌نویس',noSku:'بدون SKU'
   }},
   en: { translation: {
     appName:'WordPress Publishing Manager',dashboard:'Dashboard',products:'Products',articles:'Articles',sites:'Sites',queue:'Publishing queue',history:'History',settings:'Settings',
@@ -32,7 +41,16 @@ const resources = {
     noSites:'No websites added yet',noSitesHint:'Add your first WordPress or WooCommerce website. Connection details are encrypted.',siteCount:'{{count}} website(s) saved',
     confirmDelete:'Delete website “{{name}}”?',deleteSite:'Delete website',refresh:'Refresh list',loading:'Loading…',close:'Close',
     comingSoonTitle:'This area is coming in the next stage',comingSoonDescription:'We are building this part of the application. Website management and connection testing are available now.',
-    donation:'Support development',donationNetworkEthereum:'Network: Ethereum Mainnet (Chain ID: 1). Always select Ethereum when sending.',copy:'Copy'
+    donation:'Support development',donationNetworkEthereum:'Network: Ethereum Mainnet (Chain ID: 1). Always select Ethereum when sending.',copy:'Copy',
+    productWorkspace:'Product workspace',productWorkspaceHint:'Prepare WooCommerce product drafts, even while offline.',newProduct:'New product',
+    createProductDraft:'Create product draft',offlineDraftNote:'This draft is stored locally on this computer.',noWooSites:'No WooCommerce website connected',connectWooFirst:'First connect a WooCommerce store from the Websites section.',
+    destinationSite:'Destination website',productName:'Product name',sku:'SKU',regularPrice:'Regular price',salePrice:'Sale price',
+    shortDescription:'Short description',fullDescription:'Full description',virtualProduct:'Virtual product (no physical shipping)',downloadableProduct:'Downloadable product',
+    choosePdf:'Choose PDF file',pdfLocalNote:'The PDF is copied and stored locally (maximum 100 MB).',cancel:'Cancel',saveDraft:'Save draft',
+    productDrafts:'Product drafts',draftsStoredLocally:'Drafts are stored on this computer.',noProductDrafts:'No product drafts yet',noProductDraftsHint:'Create a new product to get started.',
+    draftSaved:'Product draft saved.',draftSaveError:'Could not save product draft.',productsLoadError:'Could not load products.',
+    fileSelectError:'Could not select the file.',confirmDeleteDraft:'Delete draft “{{name}}”?',draftDeleteError:'Could not delete the draft.',
+    deleteDraft:'Delete draft',draftStatus:'Draft',noSku:'No SKU'
   }}
 }
 void i18n.use(initReactI18next).init({ resources, lng:'fa', fallbackLng:'en', interpolation:{ escapeValue:false } })

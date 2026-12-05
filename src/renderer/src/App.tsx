@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode, type JSX, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import ProductsPage from './ProductsPage'
 import {
   Activity, BookOpen, CheckCircle2, Clock3, FileText, Globe2, Languages,
   LayoutDashboard, Package, Plus, Settings, Trash2, Wallet, X, ShieldCheck,
@@ -182,7 +183,9 @@ export default function App(): JSX.Element {
           </section>
         </section>}
 
-        {!['dashboard', 'sites'].includes(active) && <section className="panel coming-soon">
+        {active === 'products' && <ProductsPage />}
+
+        {!['dashboard', 'sites', 'products'].includes(active) && <section className="panel coming-soon">
           <div className="empty-state"><div className="coming-icon"><BookOpen size={30} /></div><strong>{t('comingSoonTitle')}</strong><p>{t('comingSoonDescription')}</p></div>
         </section>}
       </main>
