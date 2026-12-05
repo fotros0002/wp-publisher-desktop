@@ -56,14 +56,14 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "artifactName": "WP-Publisher-Desktop-Windows-x64-Setup.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true
     },
-    "artifactName": "WP-Publisher-Desktop-${os}-${arch}.${ext}",
     "mac": {
       "target": [
         {
@@ -80,7 +80,8 @@
             "arm64"
           ]
         }
-      ]
+      ],
+      "artifactName": "WP-Publisher-Desktop-macOS-${arch}.${ext}"
     },
     "linux": {
       "target": [
@@ -97,7 +98,8 @@
           ]
         }
       ],
-      "category": "Utility"
+      "category": "Utility",
+      "artifactName": "WP-Publisher-Desktop-linux-x64.${ext}"
     }
   }
 }
