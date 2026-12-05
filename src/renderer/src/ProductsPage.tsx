@@ -322,7 +322,7 @@ export default function ProductsPage(): JSX.Element {
             <small>{t('pdfLocalNote')}</small>
           </div>}
         </div>
-        <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setCreating(false); setEditingId(null) }}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={saving}>{saving ? t('saving') : <><Save size={17}/>{t('saveDraft')}</>}</button></div>
+        <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setCreating(false); setEditingId(null) }}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={saving}>{saving ? t('saving') : <><Send size={17}/>{t('saveAndPublish')}</>}</button></div>
       </form>}
     </section>}
 
