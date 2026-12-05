@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { listSites, removeSite, saveSite, searchWooProductCategories, syncWooProductCategories, createWooProductCategory, listCachedWooProductCategories, testSiteConnection, listCredentialProfiles, saveCredentialProfile, getCredentialProfile, removeCredentialProfile } from './site-store'
 import { deleteProduct, listProducts, listPublishingQueue, queueProduct, saveProduct } from './product-store'
 import { selectAndStorePdf, selectImage, uploadWordPressImage, storeWebpImage } from './media-store'
-import { getHealthOverview, processPublishingQueue } from './publishing-engine'
+import { checkStoreHealth, getHealthOverview, processPublishingQueue } from './publishing-engine'
 
 let registered = false
 
@@ -34,6 +34,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('products:queue', async (_event, id: unknown) => { const result = queueProduct(id); void processPublishingQueue(); return result })
   ipcMain.handle('queue:list', () => listPublishingQueue())
   ipcMain.handle('health:overview', () => getHealthOverview())
+  ipcMain.handle('health:check-now', async () => { await checkStoreHealth(); return getHealthOverview() })
   ipcMain.handle('queue:retry', async (_event, id: unknown) => {
     const jobId = z.string().uuid().parse(id)
     const { getDatabase } = await import('./database')
