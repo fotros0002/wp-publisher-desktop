@@ -71,3 +71,18 @@
 .image-preview-stats strong{color:var(--text,#1d2939);font-size:14px;font-variant-numeric:tabular-nums}
 
 .donation-card-details{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:15px 16px;border:1px solid #e6e9f2;border-radius:12px;background:linear-gradient(135deg,#f8faff,#f1f4ff)}.donation-card-details span{color:#64748b;font-size:11px}.donation-card-details strong{color:#172554;font-family:Consolas,monospace;font-size:clamp(18px,2.4vw,23px);letter-spacing:.045em}.donation-card-details small{color:#475569;font-size:12px}.donation-copy-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;border:0;border-radius:8px;padding:10px 15px;color:white;background:#4f46e5;font-size:12px;font-weight:600}.donation-copy-button:hover{background:#4338ca}
+
+
+.product-attachments{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid #e6e9f1;border-radius:11px;background:#fcfcfe}
+.attachments-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.attachments-heading>div{display:grid;gap:4px}
+.attachments-heading strong{font-size:13px;color:#273247}
+.attachments-heading small,.attachments-note,.attachments-empty{font-size:11px;color:#8791a3;line-height:1.7}
+.attachments-empty{margin:4px 0}
+.attachment-list{display:grid;gap:7px}
+.attachment-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #edf0f5;border-radius:9px;background:#fff}
+.attachment-icon{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border-radius:8px;background:#eef2ff;color:#4f46e5}
+.attachment-info{display:grid;gap:3px;flex:1;min-width:0}
+.attachment-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151;font-size:12px}
+.attachment-info small{color:#929aaa;font-size:10px;overflow-wrap:anywhere}
+.attachments-note{margin:0}
