@@ -25,7 +25,9 @@ const resources = {
     productDrafts:'پیش‌نویس‌های محصول',draftsStoredLocally:'پیش‌نویس‌ها روی همین دستگاه ذخیره می‌شوند.',noProductDrafts:'هنوز پیش‌نویسی ندارید',noProductDraftsHint:'برای شروع، محصول جدید بسازید.',
     draftSaved:'پیش‌نویس محصول ذخیره شد.',draftSaveError:'ذخیره پیش‌نویس ناموفق بود.',productsLoadError:'بارگذاری محصولات انجام نشد.',
     fileSelectError:'انتخاب فایل ناموفق بود.',confirmDeleteDraft:'پیش‌نویس «{{name}}» حذف شود؟',draftDeleteError:'حذف پیش‌نویس ناموفق بود.',
-    deleteDraft:'حذف پیش‌نویس',draftStatus:'پیش‌نویس',noSku:'بدون SKU'
+    deleteDraft:'حذف پیش‌نویس',draftStatus:'پیش‌نویس',noSku:'بدون SKU',
+    connectivityHealth:'سلامت ارتباط و سرورها',connectivityHealthHint:'وضعیت اینترنت دستگاه و پاسخ‌گویی هر فروشگاه به‌صورت جداگانه پایش می‌شود.',deviceInternet:'اینترنت دستگاه',online:'متصل',offline:'قطع',trackedJobs:'کل عملیات صف',uptime24h:'آپ‌تایم ۲۴ ساعت',uptimeNotEnoughData:'داده کافی برای محاسبه آپ‌تایم وجود ندارد',notChecked:'هنوز بررسی نشده',noHealthSamples:'هنوز نمونه‌ای از وضعیت سرورها ثبت نشده است.',healthUnavailable:'دریافت وضعیت سلامت ناموفق بود.',healthDataNote:'آمار آپ‌تایم فقط بر اساس بررسی‌های ثبت‌شده توسط برنامه محاسبه می‌شود.',queueAutoResumeHint:'صف به‌صورت خودکار پس از دسترسی مجدد به اینترنت و فروشگاه ادامه پیدا می‌کند.',queueEmpty:'صف انتشار خالی است',queueEmptyHint:'محصولات آماده انتشار پس از ارسال به صف در اینجا نمایش داده می‌شوند.',queueLoadError:'بارگذاری صف ناموفق بود.',retryFailed:'تلاش مجدد ناموفق بود.',attempts:'تلاش',retry:'تلاش مجدد',
+    job_queued:'در صف',job_publishing:'در حال انتشار',job_retry_wait:'در انتظار تلاش مجدد',job_paused_offline:'در انتظار اتصال',job_needs_attention:'نیازمند بررسی',job_published:'منتشرشده'
   }},
   en: { translation: {
     appName:'WordPress Publishing Manager',dashboard:'Dashboard',products:'Products',articles:'Articles',sites:'Sites',queue:'Publishing queue',history:'History',settings:'Settings',
@@ -50,7 +52,9 @@ const resources = {
     productDrafts:'Product drafts',draftsStoredLocally:'Drafts are stored on this computer.',noProductDrafts:'No product drafts yet',noProductDraftsHint:'Create a new product to get started.',
     draftSaved:'Product draft saved.',draftSaveError:'Could not save product draft.',productsLoadError:'Could not load products.',
     fileSelectError:'Could not select the file.',confirmDeleteDraft:'Delete draft “{{name}}”?',draftDeleteError:'Could not delete the draft.',
-    deleteDraft:'Delete draft',draftStatus:'Draft',noSku:'No SKU'
+    deleteDraft:'Delete draft',draftStatus:'Draft',noSku:'No SKU',
+    connectivityHealth:'Connectivity and server health',connectivityHealthHint:'Device internet and each store API are monitored independently.',deviceInternet:'Device internet',online:'Online',offline:'Offline',trackedJobs:'Tracked jobs',uptime24h:'24h uptime',uptimeNotEnoughData:'Not enough samples to calculate uptime',notChecked:'Not checked yet',noHealthSamples:'No server health samples have been recorded yet.',healthUnavailable:'Could not load health status.',healthDataNote:'Uptime is calculated only from health checks recorded by this app.',queueAutoResumeHint:'The queue resumes automatically when internet and the store become reachable.',queueEmpty:'The publishing queue is empty',queueEmptyHint:'Products submitted for publishing will appear here.',queueLoadError:'Could not load the queue.',retryFailed:'Retry failed.',attempts:'Attempts',retry:'Retry',
+    job_queued:'Queued',job_publishing:'Publishing',job_retry_wait:'Waiting to retry',job_paused_offline:'Waiting for connection',job_needs_attention:'Needs attention',job_published:'Published'
   }}
 }
 void i18n.use(initReactI18next).init({ resources, lng:'fa', fallbackLng:'en', interpolation:{ escapeValue:false } })

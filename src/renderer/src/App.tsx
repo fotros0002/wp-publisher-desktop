@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode, type JSX, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import ProductsPage from './ProductsPage'
+import HealthPanel from './HealthPanel'
+import QueuePage from './QueuePage'
 import {
   Activity, BookOpen, CheckCircle2, Clock3, FileText, Globe2, Languages,
   LayoutDashboard, Package, Plus, Settings, Trash2, Wallet, X, ShieldCheck,
@@ -151,6 +153,7 @@ export default function App(): JSX.Element {
             <div><span className="eyebrow">{t('desktopWorkspace')}</span><h2>{t('welcome')}</h2><p>{t('welcomeDescription')}</p></div>
             <div className="welcome-icon"><Package size={42} /></div>
           </section>
+          <HealthPanel />
           <section className="stats-grid">
             <Stat icon={<Globe2 />} label={t('connectedSites')} value={String(sites.length)} />
             <Stat icon={<Clock3 />} label={t('queuedJobs')} value="0" />
@@ -210,8 +213,9 @@ export default function App(): JSX.Element {
         </section>}
 
         {active === 'products' && <ProductsPage />}
+        {active === 'queue' && <QueuePage />}
 
-        {!['dashboard', 'sites', 'products'].includes(active) && <section className="panel coming-soon">
+        {!['dashboard', 'sites', 'products', 'queue'].includes(active) && <section className="panel coming-soon">
           <div className="empty-state"><div className="coming-icon"><BookOpen size={30} /></div><strong>{t('comingSoonTitle')}</strong><p>{t('comingSoonDescription')}</p></div>
         </section>}
       </main>

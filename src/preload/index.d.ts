@@ -35,7 +35,8 @@ declare global {
       delete: (id: string) => Promise<{ success: true }>
       queue: (id: string) => Promise<{ success: true }>
     }
-    queueApi: { list: () => Promise<Array<{ id: string; status: string; attempts: number; last_error: string; created_at: string; product_name: string; site_name: string }>> }
+    queueApi: { list: () => Promise<Array<{ id: string; status: string; attempts: number; last_error: string; created_at: string; product_name: string; site_name: string }>>; retry: (id: string) => Promise<{ success: true }> }
+    healthApi: { overview: () => Promise<{ internetOnline: boolean; sampledAt: string; sites: Array<{ id: string; name: string; url: string; platform: string; online: number | null; latency_ms: number | null; last_checked: string | null; checks_24h: number; uptime_24h: number }>; queue: Array<{ status: string; count: number }> }> }
     mediaApi: {
       selectPdf: () => Promise<{ fileName: string; localPath: string; size: number } | null>
       selectImage: () => Promise<{ fileName: string; mimeType: string; base64: string; size: number } | null>

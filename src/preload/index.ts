@@ -40,7 +40,8 @@ contextBridge.exposeInMainWorld('productApi', {
   delete: (id: string) => ipcRenderer.invoke('products:delete', id),
   queue: (id: string) => ipcRenderer.invoke('products:queue', id)
 })
-contextBridge.exposeInMainWorld('queueApi', { list: () => ipcRenderer.invoke('queue:list') })
+contextBridge.exposeInMainWorld('queueApi', { list: () => ipcRenderer.invoke('queue:list'), retry: (id: string) => ipcRenderer.invoke('queue:retry', id) })
+contextBridge.exposeInMainWorld('healthApi', { overview: () => ipcRenderer.invoke('health:overview') })
 contextBridge.exposeInMainWorld('mediaApi', {
   selectPdf: () => ipcRenderer.invoke('media:select-pdf'),
   selectImage: () => ipcRenderer.invoke('media:select-image'),
