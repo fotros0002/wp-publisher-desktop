@@ -136,7 +136,12 @@ function productPayload(row: JobRow, sku: string): Record<string, unknown> {
 }
 
 export async function processPublishingQueue(): Promise<void> {
-  if (running || !net.isOnline()) return
+  if (running) return
+  if (!net.isOnline()) {
+    const now = new Date().toISOString()
+    getDatabase().prepare("UPDATE publishing_jobs SET status='paused_offline', next_attempt_at=NULL, updated_at=? WHERE status IN ('queued','retry_wait')").run(now)
+    return
+  }
   running = true
   try {
     const db = getDatabase()

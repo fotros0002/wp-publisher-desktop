@@ -32,9 +32,24 @@ export default function HealthPanel(): JSX.Element {
     </div>
     <div className="health-site-list">
       {!data?.sites.length && <p className="muted">{t('noHealthSamples')}</p>}
-      {data?.sites.map(site => <div className="health-site-row" key={site.id}>
-        <div className="health-site-name"><span className={site.online === 1 ? 'health-indicator online' : site.online === 0 ? 'health-indicator offline' : 'health-indicator unknown'}/><strong>{site.name}</strong><small>{site.platform}</small></div>
-        <div className="health-site-metrics"><b className={site.online === 1 ? 'health-online' : site.online === 0 ? 'health-offline' : ''}>{site.online === 1 ? t('online') : site.online === 0 ? t('offline') : t('notChecked')}</b><span>{site.latency_ms == null ? '—' : `${site.latency_ms} ms`}</span><span>{site.checks_24h > 0 ? `${site.uptime_24h.toFixed(1)}% ${t('uptime24h')}` : t('uptimeNotEnoughData')}</span></div>
+      {data?.sites.map(site => <div className="health-site-card" key={site.id}>
+        <div className="health-site-row">
+          <div className="health-site-name"><span className={site.online === 1 ? 'health-indicator online' : site.online === 0 ? 'health-indicator offline' : 'health-indicator unknown'}/><strong>{site.name}</strong><small>{site.platform}</small></div>
+          <div className="health-site-metrics">
+            <b className={site.online === 1 ? 'health-online' : site.online === 0 ? 'health-offline' : ''}>{site.online === 1 ? t('online') : site.online === 0 ? t('offline') : t('notChecked')}</b>
+            <span>{site.latency_ms == null ? '—' : `${site.latency_ms} ms`}</span>
+            <span>{site.checks_24h > 0 ? `${site.uptime_24h.toFixed(1)}% ${t('uptime24h')}` : t('uptimeNotEnoughData')}</span>
+            <span>{site.checks_7d > 0 ? `${site.uptime_7d.toFixed(1)}% ${t('uptime7d')}` : '7d —'}</span>
+            <span>{site.checks_30d > 0 ? `${site.uptime_30d.toFixed(1)}% ${t('uptime30d')}` : '30d —'}</span>
+          </div>
+        </div>
+        <div className="health-history"><div className="health-history-title">{t('last24hHistory')}</div>
+          <div className="health-history-bars">
+            {data.history.filter(item => item.site_id === site.id).slice(0, 24).reverse().map((sample, index) =>
+              <span key={index} className={sample.ok ? 'health-history-bar ok' : 'health-history-bar fail'}
+                title={`${sample.checked_at} · ${sample.ok ? t('online') : t('offline')} · ${sample.latency_ms} ms`}/>)}
+          </div>
+        </div>
       </div>)}
     </div>
     <p className="health-footnote">{t('healthDataNote')}</p>
