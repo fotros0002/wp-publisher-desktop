@@ -14,5 +14,7 @@ contextBridge.exposeInMainWorld('appInfo', { platform: process.platform, version
 contextBridge.exposeInMainWorld('siteApi', {
   list: (): Promise<SiteSummary[]> => ipcRenderer.invoke('sites:list'),
   create: (input: SiteInput): Promise<SiteSummary> => ipcRenderer.invoke('sites:create', input),
-  delete: (id: string): Promise<{ success: true }> => ipcRenderer.invoke('sites:delete', id)
+  delete: (id: string): Promise<{ success: true }> => ipcRenderer.invoke('sites:delete', id),
+  testConnection: (input: SiteInput): Promise<{ ok: true; message: string; siteName: string }> =>
+    ipcRenderer.invoke('sites:test-connection', input)
 })
