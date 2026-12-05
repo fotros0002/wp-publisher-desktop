@@ -156,6 +156,7 @@ export default function ProductsPage(): JSX.Element {
       const stem = selected.fileName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100) || 'product-image'
       if (!navigator.onLine) {
         const local = await window.mediaApi.storeWebp(`${stem}.webp`, base64)
+        setSuccess(t('imageSavedOffline'))
         return local.localRef
       }
       try {
