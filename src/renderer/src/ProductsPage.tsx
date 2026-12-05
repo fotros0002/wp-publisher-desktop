@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type JSX } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FileText, Plus, Save, Trash2, Upload, Package, AlertCircle, Search, X, Tag, RefreshCw, Eye, Pencil, Send } from 'lucide-react'
+import { FileText, Plus, Save, Trash2, Upload, Package, AlertCircle, Search, X, Tag, RefreshCw, Eye, Pencil, Send, KeyRound, ShieldCheck } from 'lucide-react'
 import RichTextEditor from './RichTextEditor'
 
 type Site = { id: string; name: string; url: string; platform: 'wordpress' | 'woocommerce' }
@@ -59,6 +59,10 @@ export default function ProductsPage(): JSX.Element {
   const [newCategoryParent, setNewCategoryParent] = useState('0')
   const [creatingCategory, setCreatingCategory] = useState(false)
   const [imageUploading, setImageUploading] = useState(false)
+  const [credentialRepair, setCredentialRepair] = useState(false)
+  const [credentialRepairError, setCredentialRepairError] = useState('')
+  const [credentialRepairBusy, setCredentialRepairBusy] = useState(false)
+  const [credentialValues, setCredentialValues] = useState({ username: '', password: '', consumerKey: '', consumerSecret: '' })
 
   const refresh = async (): Promise<void> => {
     setLoading(true)
@@ -94,7 +98,9 @@ export default function ProductsPage(): JSX.Element {
       } catch (reason) {
         if (!cancelled) {
           setCategoryResults([])
-          setCategoryError(reason instanceof Error ? reason.message : t('categorySearchError'))
+          const message = reason instanceof Error ? reason.message : t('categorySearchError')
+          setCategoryError(message)
+          if (/credential|consumer key|consumer secret|username|application password/i.test(message)) void openCredentialRepair()
         }
       } finally {
         if (!cancelled) setCategoriesLoading(false)
@@ -108,6 +114,38 @@ export default function ProductsPage(): JSX.Element {
     setSelectedCategories([])
     setCategoryQuery('')
     setCategoryResults([])
+  }
+
+  const openCredentialRepair = async (): Promise<void> => {
+    const site = sites.find(item => item.id === form.siteId)
+    if (!site) return
+    try {
+      const current = await window.siteApi.getCredentials(site.id)
+      setCredentialValues({ username: current.username || '', password: current.password || '', consumerKey: current.consumerKey || '', consumerSecret: current.consumerSecret || '' })
+    } catch {
+      setCredentialValues({ username: '', password: '', consumerKey: '', consumerSecret: '' })
+    }
+    setCredentialRepairError('')
+    setCredentialRepair(true)
+  }
+
+  const saveRepairedCredentials = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault()
+    const site = sites.find(item => item.id === form.siteId)
+    if (!site || credentialRepairBusy) return
+    setCredentialRepairBusy(true); setCredentialRepairError('')
+    try {
+      const input = { name: site.name, url: site.url, platform: site.platform, credentials: { ...credentialValues } }
+      await window.siteApi.testConnection(input)
+      await window.siteApi.update({ id: site.id, ...input })
+      setCredentialRepair(false); setSuccess(t('siteCredentialsSaved')); setError('')
+      if (creating) {
+        try { const rows = await window.productApi.listCategories(site.id); setAllCategories(rows); setCategoryResults(rows) }
+        catch { /* Refresh is available when the editor is reopened. */ }
+      }
+    } catch (reason) {
+      setCredentialRepairError(reason instanceof Error ? reason.message : t('credentialRepairFailed'))
+    } finally { setCredentialRepairBusy(false) }
   }
 
   const toggleCategory = (category: Category): void => {
@@ -173,7 +211,11 @@ export default function ProductsPage(): JSX.Element {
         return local.localRef
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('imageUploadError'))
+      const message = reason instanceof Error ? reason.message : t('imageUploadError')
+      if (/credential|username and application password|application password/i.test(message)) {
+        setError('')
+        void openCredentialRepair()
+      } else setError(message)
       return null
     } finally { setImageUploading(false) }
   }
@@ -339,6 +381,26 @@ export default function ProductsPage(): JSX.Element {
           {product.status === 'draft' && <button className="icon-button danger" title={t('deleteDraft')} onClick={() => void remove(product)}><Trash2 size={17}/></button>}
         </div>)}</div>}
     </section>
+    {credentialRepair && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !credentialRepairBusy) setCredentialRepair(false) }}>
+      <section className="site-detail-modal credential-repair-modal" role="dialog" aria-modal="true" aria-labelledby="product-credential-title">
+        <div className="panel-heading"><div><span className="eyebrow">{t('siteCredentialsRequired')}</span><h3 id="product-credential-title">{sites.find(site => site.id === form.siteId)?.name}</h3></div><button className="icon-button" disabled={credentialRepairBusy} onClick={() => setCredentialRepair(false)}><X size={18}/></button></div>
+        <div className="wizard-review-icon"><KeyRound size={26}/></div>
+        <p className="credential-repair-intro">{t('credentialRepairHint')}</p>
+        {credentialRepairError && <div className="notice error">{credentialRepairError}</div>}
+        <form onSubmit={event => void saveRepairedCredentials(event)}>
+          <div className="form-grid">
+            <label>{t('wpUsername')}<input required value={credentialValues.username} onChange={event => setCredentialValues(value => ({ ...value, username: event.target.value }))} autoComplete="username"/></label>
+            <label>{t('applicationPassword')}<input required type="password" value={credentialValues.password} onChange={event => setCredentialValues(value => ({ ...value, password: event.target.value }))} autoComplete="new-password"/></label>
+            {sites.find(site => site.id === form.siteId)?.platform === 'woocommerce' && <>
+              <label>{t('consumerKey')}<input required value={credentialValues.consumerKey} onChange={event => setCredentialValues(value => ({ ...value, consumerKey: event.target.value }))} dir="ltr" autoComplete="off"/></label>
+              <label>{t('consumerSecret')}<input required type="password" value={credentialValues.consumerSecret} onChange={event => setCredentialValues(value => ({ ...value, consumerSecret: event.target.value }))} dir="ltr" autoComplete="new-password"/></label>
+            </>}
+          </div>
+          <div className="helper-note"><ShieldCheck size={17}/><span>{t('credentialRepairSecurity')}</span></div>
+          <div className="form-actions"><button type="button" className="secondary-button" disabled={credentialRepairBusy} onClick={() => setCredentialRepair(false)}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={credentialRepairBusy}>{credentialRepairBusy ? t('testing') : t('verifySaveAndResume')}</button></div>
+        </form>
+      </section>
+    </div>}
     {viewing && <section className="panel form-panel">
       <div className="panel-heading"><div><h3>{viewing.name}</h3><p>{viewing.siteName} · {viewing.sku || t('noSku')}</p></div><button className="icon-button" onClick={() => setViewing(null)} title={t('close')}><X size={18}/></button></div>
       <div className="form-grid">
