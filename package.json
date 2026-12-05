@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "description": "Offline-first bilingual desktop publishing for WordPress and WooCommerce",
-  "author": "fotros0002",
+  "author": {
+    "name": "WP Publisher Desktop maintainers",
+    "email": "224994825+fotros0002@users.noreply.github.com"
+  },
   "license": "UNLICENSED",
   "type": "module",
   "main": "./out/main/index.js",
