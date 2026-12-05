@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent, type JSX } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FileText, Plus, Save, Trash2, Upload, Package, AlertCircle, Search, X, Tag, RefreshCw } from 'lucide-react'
+import { FileText, Plus, Save, Trash2, Upload, Package, AlertCircle, Search, X, Tag, RefreshCw, Eye, Pencil, Send } from 'lucide-react'
 import RichTextEditor from './RichTextEditor'
 
 type Site = { id: string; name: string; url: string; platform: 'wordpress' | 'woocommerce' }
 type Product = {
   id: string; siteId: string; siteName: string; name: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
-  downloadFilePath: string; status: string
+  downloadFilePath: string; status: string; description: string; shortDescription: string
+  imageUrl: string; categoryIds: number[]; regularPrice: string; salePrice: string
+  isVirtual: boolean; isDownloadable: boolean
 }
 type Category = { id: number; name: string; parent: number; count: number }
 type FormState = {
@@ -42,6 +44,8 @@ export default function ProductsPage(): JSX.Element {
   const [products, setProducts] = useState<Product[]>([])
   const [form, setForm] = useState<FormState>(initial)
   const [creating, setCreating] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [viewing, setViewing] = useState<Product | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -189,6 +193,7 @@ export default function ProductsPage(): JSX.Element {
     setSaving(true); setError(''); setSuccess('')
     try {
       await window.productApi.create({
+        ...(editingId ? { id: editingId } : {}),
         siteId: form.siteId, name: form.name, description: form.description,
         shortDescription: form.shortDescription, sku: form.sku,
         regularPrice: form.regularPrice, salePrice: form.salePrice,
@@ -196,11 +201,32 @@ export default function ProductsPage(): JSX.Element {
         downloadFilePath: form.downloadFilePath,
         categoryIds: selectedCategories.map(category => category.id), imageUrl: form.imageUrl
       })
-      setSuccess(t('draftSaved')); setForm({ ...initial, siteId: sites[0]?.id || '' })
-      setSelectedCategories([]); setCategoryQuery('')
+      setSuccess(t(editingId ? 'productUpdated' : 'draftSaved')); setForm({ ...initial, siteId: sites[0]?.id || '' })
+      setSelectedCategories([]); setCategoryQuery(''); setEditingId(null)
       setCreating(false); await refresh()
     } catch (reason) { setError(reason instanceof Error ? reason.message : t('draftSaveError')) }
     finally { setSaving(false) }
+  }
+
+  const edit = async (product: Product): Promise<void> => {
+    setError(''); setSuccess(''); setViewing(null)
+    setEditingId(product.id)
+    setForm({
+      siteId: product.siteId, name: product.name, description: product.description || '',
+      shortDescription: product.shortDescription || '', sku: product.sku || '',
+      regularPrice: product.regularPrice || '', salePrice: product.salePrice || '',
+      isVirtual: Boolean(product.isVirtual), isDownloadable: Boolean(product.isDownloadable),
+      downloadFilePath: product.downloadFilePath || '', downloadFileName: '', imageUrl: product.imageUrl || ''
+    })
+    try {
+      const categories = await window.productApi.listCategories(product.siteId)
+      setAllCategories(categories)
+      setSelectedCategories(categories.filter(category => (product.categoryIds || []).includes(category.id)))
+      setCategoryResults([]); setCategoryQuery('')
+    } catch {
+      setSelectedCategories([])
+    }
+    setCreating(true)
   }
 
   const enqueue = async (product: Product): Promise<void> => {
@@ -228,7 +254,7 @@ export default function ProductsPage(): JSX.Element {
     {error && <div className="notice error"><AlertCircle size={17}/><span>{error}</span></div>}
 
     {creating && <section className="panel form-panel">
-      <div className="panel-heading"><div><h3>{t('createProductDraft')}</h3><p>{t('offlineDraftNote')}</p></div><button className="icon-button" onClick={() => setCreating(false)}><X size={18}/></button></div>
+      <div className="panel-heading"><div><h3>{t(editingId ? 'editProduct' : 'createProductDraft')}</h3><p>{t('offlineDraftNote')}</p></div><button className="icon-button" onClick={() => setCreating(false)}><X size={18}/></button></div>
       {sites.length === 0 ? <div className="empty-state"><Package size={28}/><strong>{t('noWooSites')}</strong><p>{t('connectWooFirst')}</p></div> :
       <form onSubmit={event => void save(event)}>
         <div className="form-grid">
@@ -297,7 +323,7 @@ export default function ProductsPage(): JSX.Element {
             <small>{t('pdfLocalNote')}</small>
           </div>}
         </div>
-        <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setCreating(false)}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={saving}>{saving ? t('saving') : <><Save size={17}/>{t('saveDraft')}</>}</button></div>
+        <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setCreating(false); setEditingId(null) }}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={saving}>{saving ? t('saving') : <><Save size={17}/>{t('saveDraft')}</>}</button></div>
       </form>}
     </section>}
 
@@ -308,8 +334,24 @@ export default function ProductsPage(): JSX.Element {
         <div className="site-list">{products.map(product => <div className="site-row" key={product.id}>
           <div className="site-avatar"><Package size={20}/></div><div className="site-meta"><strong>{product.name}</strong><span>{product.siteName} · {product.sku || t('noSku')}</span></div>
           <span className="platform-tag">{product.status === 'draft' ? t('draftStatus') : product.status}</span>
+          <button className="icon-button" title={t('viewProduct')} aria-label={t('viewProduct')} onClick={() => setViewing(product)}><Eye size={17}/></button>
+          {product.status !== 'publishing' && <button className="icon-button" title={t('editProduct')} aria-label={t('editProduct')} onClick={() => void edit(product)}><Pencil size={17}/></button>}
+          {(product.status === 'draft' || product.status === 'needs_attention') && <button className="icon-button" title={t('publishProduct')} aria-label={t('publishProduct')} onClick={() => void enqueue(product)}><Send size={17}/></button>}
           {product.status === 'draft' && <button className="icon-button danger" title={t('deleteDraft')} onClick={() => void remove(product)}><Trash2 size={17}/></button>}
         </div>)}</div>}
     </section>
+    {viewing && <section className="panel form-panel">
+      <div className="panel-heading"><div><h3>{viewing.name}</h3><p>{viewing.siteName} · {viewing.sku || t('noSku')}</p></div><button className="icon-button" onClick={() => setViewing(null)} title={t('close')}><X size={18}/></button></div>
+      <div className="form-grid">
+        <label>{t('regularPrice')}<input readOnly value={viewing.regularPrice || '—'} /></label>
+        <label>{t('salePrice')}<input readOnly value={viewing.salePrice || '—'} /></label>
+        <label>{t('productStatus')}<input readOnly value={viewing.status} /></label>
+        <label>{t('productCategories')}<input readOnly value={(viewing.categoryIds || []).join(', ') || '—'} /></label>
+        <div className="full-field"><strong>{t('shortDescription')}</strong><div className="product-readonly-content">{viewing.shortDescription || '—'}</div></div>
+        <div className="full-field"><strong>{t('fullDescription')}</strong><div className="product-readonly-content">{viewing.description || '—'}</div></div>
+        <div className="full-field"><strong>{t('featuredProductImage')}</strong><div className="product-readonly-content">{viewing.imageUrl || '—'}</div></div>
+      </div>
+      <div className="form-actions"><button className="secondary-button" onClick={() => setViewing(null)}>{t('close')}</button><button className="primary-button" onClick={() => void edit(viewing)}><Pencil size={17}/>{t('editProduct')}</button></div>
+    </section>}
   </section>
 }
