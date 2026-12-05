@@ -12,7 +12,7 @@ type SiteInput = {
 type ProductInput = {
   siteId: string; name: string; description: string; shortDescription: string
   sku: string; regularPrice: string; salePrice: string
-  isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string
+  isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]
 }
 
 contextBridge.exposeInMainWorld('appInfo', { platform: process.platform, version: '0.1.0' })
@@ -21,11 +21,15 @@ contextBridge.exposeInMainWorld('siteApi', {
   create: (input: SiteInput): Promise<SiteSummary> => ipcRenderer.invoke('sites:create', input),
   delete: (id: string): Promise<{ success: true }> => ipcRenderer.invoke('sites:delete', id),
   testConnection: (input: SiteInput): Promise<{ ok: true; message: string; siteName: string }> =>
-    ipcRenderer.invoke('sites:test-connection', input)
+    ipcRenderer.invoke('sites:test-connection', input),
+  syncProductCategories: (siteId: string): Promise<{ count: number }> =>
+    ipcRenderer.invoke('sites:sync-product-categories', siteId)
 })
 contextBridge.exposeInMainWorld('productApi', {
   list: () => ipcRenderer.invoke('products:list'),
   create: (input: ProductInput) => ipcRenderer.invoke('products:create', input),
+  searchCategories: (siteId: string, query: string): Promise<Array<{ id: number; name: string; parent: number; count: number }>> =>
+    ipcRenderer.invoke('products:search-categories', siteId, query),
   delete: (id: string) => ipcRenderer.invoke('products:delete', id),
   queue: (id: string) => ipcRenderer.invoke('products:queue', id)
 })
