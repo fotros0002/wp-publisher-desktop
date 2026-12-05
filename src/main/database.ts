@@ -28,6 +28,15 @@ export function getDatabase(): Database.Database {
     );
 
     CREATE INDEX IF NOT EXISTS idx_sites_updated_at ON sites(updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS credential_profiles (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      credentials_encrypted TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_credential_profiles_updated_at ON credential_profiles(updated_at DESC);
   `)
 
   database.exec(`
