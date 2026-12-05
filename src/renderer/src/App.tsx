@@ -57,9 +57,8 @@ export default function App(): JSX.Element {
   const credentials = (): SiteForm => form
   const sitePayload = () => ({
     name: form.name.trim(), url: form.url.trim(), platform: form.platform,
-    credentials: form.platform === 'woocommerce'
-      ? { consumerKey: form.consumerKey.trim(), consumerSecret: form.consumerSecret }
-      : { username: form.username.trim(), password: form.password }
+    credentials: { username: form.username.trim(), password: form.password,
+      ...(form.platform === 'woocommerce' ? { consumerKey: form.consumerKey.trim(), consumerSecret: form.consumerSecret } : {}) }
   })
   const testConnection = async (): Promise<boolean> => {
     setTesting(true); setNotice(null)
@@ -160,12 +159,11 @@ export default function App(): JSX.Element {
                     <option value="woocommerce">WooCommerce</option><option value="wordpress">WordPress</option>
                   </select>
                 </label>
-                {form.platform === 'woocommerce' ? <>
+                <label>{t('wpUsername')}<input required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} autoComplete="username" /></label>
+                <label>{t('applicationPassword')}<input required type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} autoComplete="new-password" /></label>
+                {form.platform === 'woocommerce' && <>
                   <label>{t('consumerKey')}<input required value={form.consumerKey} onChange={e => setForm({ ...form, consumerKey: e.target.value })} placeholder="ck_..." dir="ltr" autoComplete="off" /></label>
                   <label>{t('consumerSecret')}<input required type="password" value={form.consumerSecret} onChange={e => setForm({ ...form, consumerSecret: e.target.value })} placeholder="cs_..." dir="ltr" autoComplete="new-password" /></label>
-                </> : <>
-                  <label>{t('wpUsername')}<input required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} autoComplete="username" /></label>
-                  <label>{t('applicationPassword')}<input required type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} autoComplete="new-password" /></label>
                 </>}
               </div>
               <div className="helper-note"><ShieldCheck size={17} /><span>{form.platform === 'woocommerce' ? t('wooCredentialHelp') : t('wpCredentialHelp')}</span></div>
