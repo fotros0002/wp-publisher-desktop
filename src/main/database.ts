@@ -43,6 +43,7 @@ export function getDatabase(): Database.Database {
       is_virtual INTEGER NOT NULL DEFAULT 0,
       is_downloadable INTEGER NOT NULL DEFAULT 0,
       download_file_path TEXT NOT NULL DEFAULT '',
+      category_ids_json TEXT NOT NULL DEFAULT '[]',
       status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'queued', 'published', 'needs_attention')),
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -63,8 +64,27 @@ export function getDatabase(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_jobs_status_created ON publishing_jobs(status, created_at);
   `)
 
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS product_categories (
+      site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+      category_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      parent INTEGER NOT NULL DEFAULT 0,
+      product_count INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (site_id, category_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_product_categories_name ON product_categories(site_id, name);
+  `)
+
+  const productColumns = database.prepare('PRAGMA table_info(products)').all() as Array<{ name: string }>
+  if (!productColumns.some(column => column.name === 'category_ids_json')) {
+    database.exec("ALTER TABLE products ADD COLUMN category_ids_json TEXT NOT NULL DEFAULT '[]'")
+  }
+
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(1)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(2)
+  database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(3)
   return database
 }
 

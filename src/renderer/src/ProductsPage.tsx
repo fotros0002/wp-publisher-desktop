@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type JSX } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FileText, Plus, Save, Trash2, Upload, Package, AlertCircle } from 'lucide-react'
+import { FileText, Plus, Save, Trash2, Upload, Package, AlertCircle, Search, X, Tag, RefreshCw } from 'lucide-react'
+import RichTextEditor from './RichTextEditor'
 
 type Site = { id: string; name: string; url: string; platform: 'wordpress' | 'woocommerce' }
 type Product = {
@@ -8,6 +9,7 @@ type Product = {
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
   downloadFilePath: string; status: string
 }
+type Category = { id: number; name: string; parent: number; count: number }
 type FormState = {
   siteId: string; name: string; description: string; shortDescription: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
@@ -29,6 +31,11 @@ export default function ProductsPage(): JSX.Element {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(true)
+  const [categoryQuery, setCategoryQuery] = useState('')
+  const [categoryResults, setCategoryResults] = useState<Category[]>([])
+  const [selectedCategories, setSelectedCategories] = useState<Category[]>([])
+  const [categoriesLoading, setCategoriesLoading] = useState(false)
+  const [categoryError, setCategoryError] = useState('')
 
   const refresh = async (): Promise<void> => {
     setLoading(true)
@@ -41,6 +48,43 @@ export default function ProductsPage(): JSX.Element {
     finally { setLoading(false) }
   }
   useEffect(() => { void refresh() }, [])
+
+  useEffect(() => {
+    if (!creating || !form.siteId) {
+      setCategoryResults([])
+      return
+    }
+    let cancelled = false
+    const timer = window.setTimeout(async () => {
+      setCategoriesLoading(true)
+      setCategoryError('')
+      try {
+        const rows = await window.productApi.searchCategories(form.siteId, categoryQuery.trim())
+        if (!cancelled) setCategoryResults(rows)
+      } catch (reason) {
+        if (!cancelled) {
+          setCategoryResults([])
+          setCategoryError(reason instanceof Error ? reason.message : t('categorySearchError'))
+        }
+      } finally {
+        if (!cancelled) setCategoriesLoading(false)
+      }
+    }, categoryQuery.trim() ? 350 : 0)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [creating, form.siteId, categoryQuery, t])
+
+  const chooseSite = (siteId: string): void => {
+    setForm(current => ({ ...current, siteId }))
+    setSelectedCategories([])
+    setCategoryQuery('')
+    setCategoryResults([])
+  }
+
+  const toggleCategory = (category: Category): void => {
+    setSelectedCategories(current => current.some(item => item.id === category.id)
+      ? current.filter(item => item.id !== category.id)
+      : [...current, category])
+  }
 
   const choosePdf = async (): Promise<void> => {
     setError('')
@@ -60,9 +104,11 @@ export default function ProductsPage(): JSX.Element {
         shortDescription: form.shortDescription, sku: form.sku,
         regularPrice: form.regularPrice, salePrice: form.salePrice,
         isVirtual: form.isVirtual, isDownloadable: form.isDownloadable,
-        downloadFilePath: form.downloadFilePath
+        downloadFilePath: form.downloadFilePath,
+        categoryIds: selectedCategories.map(category => category.id)
       })
       setSuccess(t('draftSaved')); setForm({ ...initial, siteId: sites[0]?.id || '' })
+      setSelectedCategories([]); setCategoryQuery('')
       setCreating(false); await refresh()
     } catch (reason) { setError(reason instanceof Error ? reason.message : t('draftSaveError')) }
     finally { setSaving(false) }
@@ -78,24 +124,57 @@ export default function ProductsPage(): JSX.Element {
 
   return <section className="products-page">
     <div className="page-intro"><div><h2>{t('productWorkspace')}</h2><p>{t('productWorkspaceHint')}</p></div>
-      {!creating && <button className="primary-button" onClick={() => { setForm({ ...initial, siteId: sites[0]?.id || '' }); setCreating(true); setError(''); setSuccess('') }} disabled={sites.length === 0}><Plus size={18}/>{t('newProduct')}</button>}
+      {!creating && <button className="primary-button" onClick={() => { setForm({ ...initial, siteId: sites[0]?.id || '' }); setSelectedCategories([]); setCategoryQuery(''); setCreating(true); setError(''); setSuccess('') }} disabled={sites.length === 0}><Plus size={18}/>{t('newProduct')}</button>}
     </div>
 
     {success && <div className="notice success"><span>{success}</span></div>}
     {error && <div className="notice error"><AlertCircle size={17}/><span>{error}</span></div>}
 
     {creating && <section className="panel form-panel">
-      <div className="panel-heading"><div><h3>{t('createProductDraft')}</h3><p>{t('offlineDraftNote')}</p></div><button className="icon-button" onClick={() => setCreating(false)}>×</button></div>
+      <div className="panel-heading"><div><h3>{t('createProductDraft')}</h3><p>{t('offlineDraftNote')}</p></div><button className="icon-button" onClick={() => setCreating(false)}><X size={18}/></button></div>
       {sites.length === 0 ? <div className="empty-state"><Package size={28}/><strong>{t('noWooSites')}</strong><p>{t('connectWooFirst')}</p></div> :
       <form onSubmit={event => void save(event)}>
         <div className="form-grid">
-          <label>{t('destinationSite')}<select required value={form.siteId} onChange={e => setForm({ ...form, siteId: e.target.value })}>{sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
+          <label>{t('destinationSite')}<select required value={form.siteId} onChange={e => chooseSite(e.target.value)}>{sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
           <label>{t('productName')}<input required maxLength={200} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
           <label>{t('sku')}<input maxLength={100} value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} /></label>
           <label>{t('regularPrice')}<input inputMode="decimal" pattern="[0-9]+([.][0-9]{1,4})?" value={form.regularPrice} onChange={e => setForm({ ...form, regularPrice: e.target.value })} placeholder="0.00" dir="ltr" /></label>
           <label>{t('salePrice')}<input inputMode="decimal" pattern="[0-9]+([.][0-9]{1,4})?" value={form.salePrice} onChange={e => setForm({ ...form, salePrice: e.target.value })} placeholder="0.00" dir="ltr" /></label>
-          <label className="full-field">{t('shortDescription')}<textarea rows={2} value={form.shortDescription} onChange={e => setForm({ ...form, shortDescription: e.target.value })}/></label>
-          <label className="full-field">{t('fullDescription')}<textarea rows={5} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label>
+
+          <div className="full-field category-picker">
+            <label htmlFor="product-category-search">{t('productCategories')}</label>
+            <div className="category-search-box">
+              <Search size={17}/>
+              <input id="product-category-search" value={categoryQuery} onChange={event => setCategoryQuery(event.target.value)}
+                placeholder={t('searchProductCategories')} autoComplete="off"/>
+              {categoriesLoading && <RefreshCw size={16} className="spin"/>}
+            </div>
+            {selectedCategories.length > 0 && <div className="selected-categories">
+              {selectedCategories.map(category => <span className="category-chip" key={category.id}><Tag size={13}/>{category.name}
+                <button type="button" aria-label={t('removeCategory')} onClick={() => toggleCategory(category)}><X size={13}/></button></span>)}
+            </div>}
+            {categoryError && <p className="category-hint error-text">{categoryError}</p>}
+            {!categoryError && <p className="category-hint">{t('categorySearchHint')}</p>}
+            {categoryResults.length > 0 && <div className="category-results" role="listbox" aria-label={t('productCategories')}>
+              {categoryResults.map(category => {
+                const selected = selectedCategories.some(item => item.id === category.id)
+                return <button type="button" role="option" aria-selected={selected} key={category.id}
+                  className={selected ? 'category-option selected' : 'category-option'} onClick={() => toggleCategory(category)}>
+                  <span>{category.name}</span><small>{category.count}</small>{selected && <span className="category-check">✓</span>}
+                </button>
+              })}
+            </div>}
+            {!categoriesLoading && !categoryError && categoryQuery.trim() && categoryResults.length === 0 &&
+              <p className="category-hint">{t('noCategoriesFound')}</p>}
+          </div>
+
+          <RichTextEditor label={t('shortDescription')} value={form.shortDescription}
+            onChange={shortDescription => setForm(current => ({ ...current, shortDescription }))}
+            placeholder={t('shortDescriptionPlaceholder')}/>
+          <RichTextEditor label={t('fullDescription')} value={form.description}
+            onChange={description => setForm(current => ({ ...current, description }))}
+            placeholder={t('fullDescriptionPlaceholder')}/>
+
           <div className="full-field checkbox-row">
             <label className="check-label"><input type="checkbox" checked={form.isVirtual} onChange={e => setForm({ ...form, isVirtual: e.target.checked })}/>{t('virtualProduct')}</label>
             <label className="check-label"><input type="checkbox" checked={form.isDownloadable} onChange={e => setForm({ ...form, isDownloadable: e.target.checked })}/>{t('downloadableProduct')}</label>

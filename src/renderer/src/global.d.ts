@@ -4,14 +4,28 @@ declare global {
   interface Window {
     appInfo: { platform: string; version: string }
     siteApi: {
-      list: () => Promise<Array<{ id: string; name: string; url: string; platform: 'wordpress' | 'woocommerce'; createdAt: string; updatedAt: string }>>
-      create: (input: { name: string; url: string; platform: 'wordpress' | 'woocommerce'; credentials: { username?: string; password?: string; consumerKey?: string; consumerSecret?: string } }) => Promise<{ id: string; name: string; url: string; platform: 'wordpress' | 'woocommerce'; createdAt: string; updatedAt: string }>
+      list: () => Promise<Array<{
+        id: string; name: string; url: string
+        platform: 'wordpress' | 'woocommerce'; createdAt: string; updatedAt: string
+      }>>
+      create: (input: {
+        name: string; url: string; platform: 'wordpress' | 'woocommerce'
+        credentials: { username?: string; password?: string; consumerKey?: string; consumerSecret?: string }
+      }) => Promise<{
+        id: string; name: string; url: string
+        platform: 'wordpress' | 'woocommerce'; createdAt: string; updatedAt: string
+      }>
       delete: (id: string) => Promise<{ success: true }>
-      testConnection: (input: { name: string; url: string; platform: 'wordpress' | 'woocommerce'; credentials: { username?: string; password?: string; consumerKey?: string; consumerSecret?: string } }) => Promise<{ ok: true; message: string; siteName: string }>
+      testConnection: (input: {
+        name: string; url: string; platform: 'wordpress' | 'woocommerce'
+        credentials: { username?: string; password?: string; consumerKey?: string; consumerSecret?: string }
+      }) => Promise<{ ok: true; message: string; siteName: string }>
+      syncProductCategories: (siteId: string) => Promise<{ count: number }>
     }
     productApi: {
       list: () => Promise<Array<{ id: string; siteId: string; siteName: string; name: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; status: string; createdAt: string; updatedAt: string }>>
-      create: (input: { siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string }) => Promise<unknown>
+      create: (input: { siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[] }) => Promise<unknown>
+      searchCategories: (siteId: string, query: string) => Promise<Array<{ id: number; name: string; parent: number; count: number }>>
       delete: (id: string) => Promise<{ success: true }>
       queue: (id: string) => Promise<{ success: true }>
     }

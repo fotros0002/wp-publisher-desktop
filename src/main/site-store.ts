@@ -124,3 +124,113 @@ export function removeSite(id: unknown): { success: true } {
   if (result.changes === 0) throw new Error('Site not found.')
   return { success: true }
 }
+
+
+export type WooProductCategory = {
+  id: number
+  name: string
+  parent: number
+  count: number
+}
+
+type StoredSiteCredentials = {
+  id: string
+  url: string
+  platform: string
+  credentials_encrypted: string
+}
+
+function getWooSiteCredentials(siteId: string): { url: string; authHeader: string } {
+  const row = getDatabase().prepare(
+    "SELECT id, url, platform, credentials_encrypted FROM sites WHERE id = ? AND platform = 'woocommerce'"
+  ).get(siteId) as StoredSiteCredentials | undefined
+  if (!row) throw new Error('Choose a connected WooCommerce website first.')
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure credential storage is unavailable on this device.')
+  const credentials = JSON.parse(safeStorage.decryptString(Buffer.from(row.credentials_encrypted, 'base64'))) as SiteInput['credentials']
+  if (!credentials.consumerKey || !credentials.consumerSecret) throw new Error('WooCommerce API credentials are missing.')
+  return {
+    url: row.url,
+    authHeader: `Basic ${Buffer.from(`${credentials.consumerKey}:${credentials.consumerSecret}`).toString('base64')}`
+  }
+}
+
+async function requestWooCategories(siteId: string, search: string, page: number, perPage: number): Promise<WooProductCategory[]> {
+  const { url, authHeader } = getWooSiteCredentials(siteId)
+  const endpoint = new URL(`${url}/wp-json/wc/v3/products/categories`)
+  if (search) endpoint.searchParams.set('search', search)
+  endpoint.searchParams.set('page', String(page))
+  endpoint.searchParams.set('per_page', String(perPage))
+  endpoint.searchParams.set('orderby', 'name')
+  endpoint.searchParams.set('order', 'asc')
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 15000)
+  try {
+    const response = await fetch(endpoint, {
+      headers: { Authorization: authHeader, Accept: 'application/json' },
+      signal: controller.signal,
+      redirect: 'error'
+    })
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) throw new Error('WooCommerce rejected category access. Check that the REST API key has Read permission.')
+      throw new Error(`WooCommerce category request failed (HTTP ${response.status}).`)
+    }
+    const payload: unknown = await response.json()
+    if (!Array.isArray(payload)) throw new Error('WooCommerce returned an invalid category response.')
+    return payload.map((item): WooProductCategory => {
+      if (typeof item !== 'object' || item === null || !('id' in item) || !('name' in item)) {
+        throw new Error('WooCommerce returned an invalid category item.')
+      }
+      const row = item as { id: number; name: string; parent?: number; count?: number }
+      return { id: Number(row.id), name: String(row.name), parent: Number(row.parent || 0), count: Number(row.count || 0) }
+    }).filter(category => Number.isSafeInteger(category.id) && category.id > 0)
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+function cacheWooCategories(siteId: string, categories: WooProductCategory[]): void {
+  const db = getDatabase()
+  const now = new Date().toISOString()
+  const insert = db.prepare(`
+    INSERT INTO product_categories (site_id, category_id, name, parent, product_count, updated_at)
+    VALUES (@siteId, @id, @name, @parent, @count, @now)
+    ON CONFLICT(site_id, category_id) DO UPDATE SET
+      name = excluded.name, parent = excluded.parent,
+      product_count = excluded.product_count, updated_at = excluded.updated_at
+  `)
+  const transaction = db.transaction((items: WooProductCategory[]) => {
+    for (const item of items) insert.run({ siteId, ...item, now })
+  })
+  transaction(categories)
+}
+
+export async function syncWooProductCategories(siteIdInput: unknown): Promise<{ count: number }> {
+  const siteId = z.string().uuid().parse(siteIdInput)
+  const all: WooProductCategory[] = []
+  for (let page = 1; page <= 100; page += 1) {
+    const batch = await requestWooCategories(siteId, '', page, 100)
+    all.push(...batch)
+    if (batch.length < 100) break
+  }
+  cacheWooCategories(siteId, all)
+  return { count: all.length }
+}
+
+export async function searchWooProductCategories(siteIdInput: unknown, queryInput: unknown): Promise<WooProductCategory[]> {
+  const siteId = z.string().uuid().parse(siteIdInput)
+  const query = z.string().trim().max(100).parse(queryInput)
+  try {
+    const categories = await requestWooCategories(siteId, query, 1, 30)
+    cacheWooCategories(siteId, categories)
+    return categories
+  } catch (error) {
+    const cached = getDatabase().prepare(`
+      SELECT category_id AS id, name, parent, product_count AS count
+      FROM product_categories
+      WHERE site_id = ? AND name LIKE ?
+      ORDER BY name COLLATE NOCASE LIMIT 30
+    `).all(siteId, `%${query.replace(/[\\%_]/g, '\\$&')}%`) as WooProductCategory[]
+    if (cached.length > 0 || !query) return cached
+    throw error
+  }
+}
