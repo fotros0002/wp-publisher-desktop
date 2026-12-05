@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
-import { listSites, removeSite, saveSite, searchWooProductCategories, syncWooProductCategories, testSiteConnection } from './site-store'
+import { listSites, removeSite, saveSite, searchWooProductCategories, syncWooProductCategories, createWooProductCategory, testSiteConnection } from './site-store'
 import { deleteProduct, listProducts, listPublishingQueue, queueProduct, saveProduct } from './product-store'
 import { selectAndStorePdf } from './media-store'
 
@@ -21,6 +21,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('sites:test-connection', (_event, input: unknown) => testSiteConnection(input))
   ipcMain.handle('sites:sync-product-categories', (_event, siteId: unknown) => syncWooProductCategories(siteId))
   ipcMain.handle('products:search-categories', (_event, siteId: unknown, query: unknown) => searchWooProductCategories(siteId, query))
+  ipcMain.handle('products:create-category', (_event, siteId: unknown, name: unknown, parent: unknown) => createWooProductCategory(siteId, name, parent))
   ipcMain.handle('products:list', () => listProducts())
   ipcMain.handle('products:create', (_event, input: unknown) => saveProduct(input))
   ipcMain.handle('products:delete', (_event, id: unknown) => deleteProduct(id))
