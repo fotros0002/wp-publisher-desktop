@@ -310,7 +310,7 @@ export default function ProductsPage(): JSX.Element {
 
   return <section className="products-page">
     <div className="page-intro"><div><h2>{t('productWorkspace')}</h2><p>{t('productWorkspaceHint')}</p></div>
-      {!creating && <button className="primary-button" onClick={() => { setForm({ ...initial, siteId: sites[0]?.id || '' }); setSelectedCategories([]); setCategoryQuery(''); setCreating(true); setError(''); setSuccess('') }} disabled={sites.length === 0}><Plus size={18}/>{t('newProduct')}</button>}
+      {!creating && <button className="primary-button" onClick={() => { setForm({ ...initial, siteId: sites[0]?.id || '' }); setSelectedCategories([]); setProductFiles([]); setCategoryQuery(''); setCreating(true); setError(''); setSuccess('') }} disabled={sites.length === 0}><Plus size={18}/>{t('newProduct')}</button>}
     </div>
 
     {success && <div className="notice success"><span>{success}</span></div>}
