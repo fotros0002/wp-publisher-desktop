@@ -13,12 +13,12 @@ type Category = { id: number; name: string; parent: number; count: number }
 type FormState = {
   siteId: string; name: string; description: string; shortDescription: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
-  downloadFilePath: string; downloadFileName: string
+  downloadFilePath: string; downloadFileName: string; imageUrl: string
 }
 const initial: FormState = {
   siteId: '', name: '', description: '', shortDescription: '', sku: '',
   regularPrice: '', salePrice: '', isVirtual: false, isDownloadable: false,
-  downloadFilePath: '', downloadFileName: ''
+  downloadFilePath: '', downloadFileName: '', imageUrl: ''
 }
 
 export default function ProductsPage(): JSX.Element {
@@ -39,6 +39,7 @@ export default function ProductsPage(): JSX.Element {
   const [newCategoryName, setNewCategoryName] = useState('')
   const [newCategoryParent, setNewCategoryParent] = useState('0')
   const [creatingCategory, setCreatingCategory] = useState(false)
+  const [imageUploading, setImageUploading] = useState(false)
 
   const refresh = async (): Promise<void> => {
     setLoading(true)
@@ -103,6 +104,40 @@ export default function ProductsPage(): JSX.Element {
     } finally { setCreatingCategory(false) }
   }
 
+  const uploadImage = async (): Promise<string | null> => {
+    if (!form.siteId || imageUploading) return null
+    setImageUploading(true); setError('')
+    try {
+      const selected = await window.mediaApi.selectImage()
+      if (!selected) return null
+      const source = new Image()
+      source.src = `data:${selected.mimeType};base64,${selected.base64}`
+      await source.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = source.naturalWidth
+      canvas.height = source.naturalHeight
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('Could not prepare the image for WebP conversion.')
+      context.drawImage(source, 0, 0)
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(result => result ? resolve(result) : reject(new Error('WebP conversion failed in this browser.')), 'image/webp', 0.94)
+      })
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read the optimized image.'))
+        reader.onerror = () => reject(new Error('Could not read the optimized image.'))
+        reader.readAsDataURL(blob)
+      })
+      const base64 = dataUrl.split(',')[1]
+      const stem = selected.fileName.replace(/\\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100) || 'product-image'
+      const uploaded = await window.mediaApi.uploadImage(form.siteId, `${stem}.webp`, base64)
+      return uploaded.url
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t('imageUploadError'))
+      return null
+    } finally { setImageUploading(false) }
+  }
+
   const choosePdf = async (): Promise<void> => {
     setError('')
     try {
@@ -122,7 +157,7 @@ export default function ProductsPage(): JSX.Element {
         regularPrice: form.regularPrice, salePrice: form.salePrice,
         isVirtual: form.isVirtual, isDownloadable: form.isDownloadable,
         downloadFilePath: form.downloadFilePath,
-        categoryIds: selectedCategories.map(category => category.id)
+        categoryIds: selectedCategories.map(category => category.id), imageUrl: form.imageUrl
       })
       setSuccess(t('draftSaved')); setForm({ ...initial, siteId: sites[0]?.id || '' })
       setSelectedCategories([]); setCategoryQuery('')
@@ -195,12 +230,17 @@ export default function ProductsPage(): JSX.Element {
               <p className="category-hint">{t('noCategoriesFound')}</p>}
           </div>
 
+          <div className="full-field featured-image-picker">
+            <span className="editor-label">{t('featuredProductImage')}</span>
+            <button type="button" className="secondary-button" disabled={imageUploading} onClick={async () => { const url = await uploadImage(); if (url) setForm(current => ({ ...current, imageUrl: url })) }}>{imageUploading ? t('imageUploading') : t('chooseProductImage')}</button>
+            {form.imageUrl && <div className="featured-image-preview"><img src={form.imageUrl} alt={t('featuredProductImage')} /><button type="button" className="secondary-button" onClick={() => setForm(current => ({ ...current, imageUrl: '' }))}>{t('removeProductImage')}</button></div>}
+          </div>
           <RichTextEditor label={t('shortDescription')} value={form.shortDescription}
             onChange={shortDescription => setForm(current => ({ ...current, shortDescription }))}
-            placeholder={t('shortDescriptionPlaceholder')}/>
+            placeholder={t('shortDescriptionPlaceholder')} onInsertImage={uploadImage}/>
           <RichTextEditor label={t('fullDescription')} value={form.description}
             onChange={description => setForm(current => ({ ...current, description }))}
-            placeholder={t('fullDescriptionPlaceholder')}/>
+            placeholder={t('fullDescriptionPlaceholder')} onInsertImage={uploadImage}/>
 
           <div className="full-field checkbox-row">
             <label className="check-label"><input type="checkbox" checked={form.isVirtual} onChange={e => setForm({ ...form, isVirtual: e.target.checked })}/>{t('virtualProduct')}</label>
