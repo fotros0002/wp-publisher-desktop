@@ -8,23 +8,42 @@ import { randomUUID } from 'node:crypto'
 
 export type StoredMedia = { fileName: string; localPath: string; size: number }
 
-export async function selectAndStorePdf(): Promise<StoredMedia | null> {
+export async function selectAndStoreProductFiles(): Promise<Array<StoredMedia & { mimeType: string }>> {
   const result = await dialog.showOpenDialog({
-    title: 'Select a PDF file',
-    properties: ['openFile'],
-    filters: [{ name: 'PDF documents', extensions: ['pdf'] }]
+    title: 'Select product attachments',
+    properties: ['openFile', 'multiSelections'],
+    filters: [
+      { name: 'Product files', extensions: ['pdf','doc','docx','ppt','pptx','xls','xlsx','jpg','jpeg','png','webp','gif','bmp','svg','avif','txt','zip'] },
+      { name: 'All files', extensions: ['*'] }
+    ]
   })
-  if (result.canceled || result.filePaths.length === 0) return null
-  const source = result.filePaths[0]
-  if (extname(source).toLowerCase() !== '.pdf') throw new Error('Only PDF files are supported.')
-  const info = await stat(source)
-  if (info.size > 100 * 1024 * 1024) throw new Error('The PDF file must be smaller than 100 MB.')
+  if (result.canceled || result.filePaths.length === 0) return []
   const directory = join(app.getPath('userData'), 'media')
   await mkdir(directory, { recursive: true })
-  const fileName = `${randomUUID()}.pdf`
-  const localPath = join(directory, fileName)
-  await copyFile(source, localPath)
-  return { fileName: source.split(/[\\/]/).pop() || fileName, localPath, size: info.size }
+  const allowed = new Set(['.pdf','.doc','.docx','.ppt','.pptx','.xls','.xlsx','.jpg','.jpeg','.png','.webp','.gif','.bmp','.svg','.avif','.txt','.zip'])
+  const mime: Record<string,string> = {
+    '.pdf':'application/pdf','.doc':'application/msword',
+    '.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.ppt':'application/vnd.ms-powerpoint',
+    '.pptx':'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    '.xls':'application/vnd.ms-excel',
+    '.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp',
+    '.gif':'image/gif','.bmp':'image/bmp','.svg':'image/svg+xml','.avif':'image/avif',
+    '.txt':'text/plain','.zip':'application/zip'
+  }
+  const files: Array<StoredMedia & { mimeType: string }> = []
+  for (const source of result.filePaths) {
+    const ext = extname(source).toLowerCase()
+    if (!allowed.has(ext)) throw new Error(`Unsupported product file type: ${ext || 'unknown'}`)
+    const info = await stat(source)
+    if (info.size > 100 * 1024 * 1024) throw new Error('Each product attachment must be smaller than 100 MB.')
+    const storedName = `${randomUUID()}${ext}`
+    const localPath = join(directory, storedName)
+    await copyFile(source, localPath)
+    files.push({ fileName: source.split(/[\\\\/]/).pop() || storedName, localPath, size: info.size, mimeType: mime[ext] || 'application/octet-stream' })
+  }
+  return files
 }
 
 
