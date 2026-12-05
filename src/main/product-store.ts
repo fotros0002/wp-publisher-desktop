@@ -121,7 +121,7 @@ export function deleteProduct(id: unknown): { success: true } {
 export function listPublishingQueue(): Array<Record<string, unknown>> {
   return getDatabase().prepare(`
     SELECT j.id, j.status, j.attempts, j.last_error, j.created_at,
-      p.name AS product_name, s.name AS site_name
+      p.name AS product_name, s.id AS site_id, s.name AS site_name, s.url AS site_url, s.platform
     FROM publishing_jobs j JOIN products p ON p.id = j.product_id
     JOIN sites s ON s.id = j.site_id ORDER BY j.created_at ASC
   `).all() as Array<Record<string, unknown>>
