@@ -120,6 +120,11 @@ export function getDatabase(): Database.Database {
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(5)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(6)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(7)
+  const healthColumns = database.prepare('PRAGMA table_info(site_health_checks)').all() as Array<{ name: string }>
+  if (!healthColumns.some(column => column.name === 'api_ok')) database.exec('ALTER TABLE site_health_checks ADD COLUMN api_ok INTEGER')
+  if (!healthColumns.some(column => column.name === 'api_http_status')) database.exec('ALTER TABLE site_health_checks ADD COLUMN api_http_status INTEGER')
+  if (!healthColumns.some(column => column.name === 'api_message')) database.exec("ALTER TABLE site_health_checks ADD COLUMN api_message TEXT NOT NULL DEFAULT ''")
+
   database.exec(`
     CREATE TABLE IF NOT EXISTS product_media_uploads (
       site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
