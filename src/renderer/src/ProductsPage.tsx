@@ -136,7 +136,6 @@ export default function ProductsPage(): JSX.Element {
     setCredentialRepairBusy(true); setCredentialRepairError('')
     try {
       const input = { name: site.name, url: site.url, platform: site.platform, credentials: { ...credentialValues } }
-      await window.siteApi.testConnection(input)
       await window.siteApi.update({ id: site.id, ...input })
       setCredentialRepair(false); setSuccess(t('siteCredentialsSaved')); setError(''); setCategoryError('')
       if (creating) {
