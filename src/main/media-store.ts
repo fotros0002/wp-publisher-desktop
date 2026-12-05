@@ -1,5 +1,5 @@
 import { app, dialog, safeStorage } from 'electron'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { getDatabase } from './database'
 import { z } from 'zod'
 import { copyFile, mkdir, stat } from 'node:fs/promises'
@@ -81,4 +81,19 @@ export async function uploadWordPressImage(siteIdInput: unknown, fileNameInput: 
   if (typeof data !== 'object' || data === null || !('id' in data) || !('source_url' in data)) throw new Error('WordPress returned an invalid media response.')
   const media = data as { id: number; source_url: string }
   return { id: Number(media.id), url: String(media.source_url) }
+}
+
+export async function storeWebpImage(fileNameInput: unknown, base64Input: unknown): Promise<{ id: string; localRef: string }> {
+  z.string().trim().min(1).max(200).parse(fileNameInput)
+  const base64 = z.string().min(1).max(40_000_000).parse(base64Input)
+  const bytes = Buffer.from(base64, 'base64')
+  if (bytes.length > 25 * 1024 * 1024) throw new Error('The optimized image must be smaller than 25 MB.')
+  if (bytes.length < 12 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') {
+    throw new Error('The offline image must be a valid WebP file.')
+  }
+  const id = randomUUID()
+  const directory = join(app.getPath('userData'), 'media')
+  await mkdir(directory, { recursive: true })
+  await writeFile(join(directory, `${id}.webp`), bytes, { flag: 'wx' })
+  return { id, localRef: `wp-local-media://${id}` }
 }
