@@ -29,7 +29,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('products:list-categories', (_event, siteId: unknown) => listCachedWooProductCategories(siteId))
   ipcMain.handle('products:create-category', (_event, siteId: unknown, name: unknown, parent: unknown) => createWooProductCategory(siteId, name, parent))
   ipcMain.handle('products:list', () => listProducts())
-  ipcMain.handle('products:create', (_event, input: unknown) => saveProduct(input))
+  ipcMain.handle('products:create', (_event, input: unknown) => { const product = saveProduct(input); void processPublishingQueue(); return product })
   ipcMain.handle('products:delete', (_event, id: unknown) => deleteProduct(id))
   ipcMain.handle('products:queue', async (_event, id: unknown) => { const result = queueProduct(id); void processPublishingQueue(); return result })
   ipcMain.handle('queue:list', () => listPublishingQueue())
