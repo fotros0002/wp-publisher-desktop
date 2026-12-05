@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('productApi', {
   create: (input: ProductInput) => ipcRenderer.invoke('products:create', input),
   searchCategories: (siteId: string, query: string): Promise<Array<{ id: number; name: string; parent: number; count: number }>> =>
     ipcRenderer.invoke('products:search-categories', siteId, query),
+  createCategory: (siteId: string, name: string, parent: number): Promise<{ id: number; name: string; parent: number; count: number }> =>
+    ipcRenderer.invoke('products:create-category', siteId, name, parent),
   delete: (id: string) => ipcRenderer.invoke('products:delete', id),
   queue: (id: string) => ipcRenderer.invoke('products:queue', id)
 })
