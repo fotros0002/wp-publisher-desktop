@@ -1,7 +1,7 @@
 import { useEffect, useRef, type JSX, type MouseEvent } from 'react'
 import {
   Bold, Italic, Underline, List, ListOrdered, Link2, Heading2,
-  Quote, AlignLeft, Undo2, Redo2
+  Quote, AlignLeft, Undo2, Redo2, Image as ImageIcon
 } from 'lucide-react'
 
 type Props = {
