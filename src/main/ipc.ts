@@ -26,7 +26,9 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('sites:delete', (_event, id: unknown) => removeSite(z.string().uuid().parse(id)))
   ipcMain.handle('sites:get-credentials', (_event, id: unknown) => getSiteCredentials(id))
   ipcMain.handle('sites:update', async (_event, input: unknown) => {
-    await testSiteConnection(input)
+    const value = z.object({ id: z.string().uuid() }).passthrough().parse(input)
+    const { id: _id, ...siteInput } = value
+    await testSiteConnection(siteInput)
     const site = updateSite(input)
     if (site.platform === 'woocommerce') {
       try { await syncWooProductCategories(site.id) } catch { /* Categories can be refreshed later. */ }
