@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type JSX } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type JSX } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileText, Plus, Save, Trash2, Upload, Package, AlertCircle, Search, X, Tag, RefreshCw, Eye, Pencil, Send, KeyRound, ShieldCheck } from 'lucide-react'
 import RichTextEditor from './RichTextEditor'
@@ -72,6 +72,24 @@ export default function ProductsPage(): JSX.Element {
   const [credentialRepairError, setCredentialRepairError] = useState('')
   const [credentialRepairBusy, setCredentialRepairBusy] = useState(false)
   const [credentialValues, setCredentialValues] = useState({ username: '', password: '', consumerKey: '', consumerSecret: '' })
+  const categoryDepths = useMemo(() => {
+    const byId = new Map(allCategories.map(item => [item.id, item]))
+    const depths = new Map<number, number>()
+    for (const category of allCategories) {
+      let parentId = category.parent
+      let depth = 0
+      const visited = new Set<number>([category.id])
+      while (parentId > 0 && depth < 30 && !visited.has(parentId)) {
+        visited.add(parentId)
+        const parent = byId.get(parentId)
+        if (!parent) break
+        depth += 1
+        parentId = parent.parent
+      }
+      depths.set(category.id, depth)
+    }
+    return depths
+  }, [allCategories])
 
   const refresh = async (): Promise<void> => {
     setLoading(true)
@@ -331,7 +349,7 @@ export default function ProductsPage(): JSX.Element {
                 placeholder={t('newCategoryName')} aria-label={t('newCategoryName')} />
               <select value={newCategoryParent} onChange={event => setNewCategoryParent(event.target.value)} aria-label={t('parentCategory')}>
                 <option value="0">{t('noParentCategory')}</option>
-                {allCategories.map(category => <option key={category.id} value={category.id}>{'— '.repeat(categoryDepth(category, allCategories))}{category.name}</option>)}
+                {allCategories.map(category => <option key={category.id} value={category.id}>{'— '.repeat(categoryDepths.get(category.id) || 0)}{category.name}</option>)}
               </select>
               <button type="button" className="secondary-button" disabled={!newCategoryName.trim() || creatingCategory}
                 onClick={() => void createCategory()}>{creatingCategory ? t('creatingCategory') : t('createCategory')}</button>
@@ -347,7 +365,7 @@ export default function ProductsPage(): JSX.Element {
                 const selected = selectedCategories.some(item => item.id === category.id)
                 return <button type="button" role="option" aria-selected={selected} key={category.id}
                   className={selected ? 'category-option selected' : 'category-option'} onClick={() => toggleCategory(category)}>
-                  <span style={{ paddingInlineStart: categoryDepth(category, allCategories) * 14 }}>{category.name}</span><small>{category.count}</small>{selected && <span className="category-check">✓</span>}
+                  <span style={{ paddingInlineStart: (categoryDepths.get(category.id) || 0) * 14 }}>{category.name}</span><small>{category.count}</small>{selected && <span className="category-check">✓</span>}
                 </button>
               })}
             </div>}
@@ -387,7 +405,7 @@ export default function ProductsPage(): JSX.Element {
       </form>}
     </section>}
 
-    <section className="panel">
+    {!creating && <section className="panel">
       <div className="panel-heading"><div><h3>{t('productDrafts')}</h3><p>{t('draftsStoredLocally')}</p></div><button className="icon-button" onClick={() => void refresh()} title={t('refresh')}>↻</button></div>
       {loading ? <div className="loading-line">{t('loading')}</div> : products.length === 0 ?
         <div className="empty-state"><Package size={32}/><strong>{t('noProductDrafts')}</strong><p>{t('noProductDraftsHint')}</p></div> :
@@ -399,7 +417,7 @@ export default function ProductsPage(): JSX.Element {
           {(product.status === 'draft' || product.status === 'needs_attention') && <button className="icon-button" title={t('publishProduct')} aria-label={t('publishProduct')} onClick={() => void enqueue(product)}><Send size={17}/></button>}
           {product.status === 'draft' && <button className="icon-button danger" title={t('deleteDraft')} onClick={() => void remove(product)}><Trash2 size={17}/></button>}
         </div>)}</div>}
-    </section>
+    </section>}
     {imagePreviewOpen && (imagePreviewSrc || form.imageUrl.startsWith('https://')) && <div className="modal-backdrop image-preview-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setImagePreviewOpen(false) }}>
       <section className="image-preview-modal" role="dialog" aria-modal="true" aria-labelledby="image-preview-title">
         <div className="panel-heading"><div><span className="eyebrow">{t('featuredProductImage')}</span><h3 id="image-preview-title">{t('imagePreviewTitle')}</h3></div><button type="button" className="icon-button" onClick={() => setImagePreviewOpen(false)} aria-label={t('close')}><X size={18}/></button></div>
