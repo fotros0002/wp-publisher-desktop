@@ -216,6 +216,34 @@ export async function syncWooProductCategories(siteIdInput: unknown): Promise<{ 
   return { count: all.length }
 }
 
+export async function createWooProductCategory(siteIdInput: unknown, nameInput: unknown, parentInput: unknown): Promise<WooProductCategory> {
+  const siteId = z.string().uuid().parse(siteIdInput)
+  const name = z.string().trim().min(1).max(100).parse(nameInput)
+  const parent = z.number().int().min(0).parse(parentInput)
+  const { url, authHeader } = getWooSiteCredentials(siteId)
+  const response = await fetch(`${url}/wp-json/wc/v3/products/categories`, {
+    method: 'POST',
+    headers: { Authorization: authHeader, Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, parent }),
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000)
+  })
+  if (!response.ok) {
+    const message = response.status === 401 || response.status === 403
+      ? 'WooCommerce category creation requires a REST API key with Write permission.'
+      : `WooCommerce category creation failed (HTTP ${response.status}).`
+    throw new Error(message)
+  }
+  const item: unknown = await response.json()
+  if (typeof item !== 'object' || item === null || !('id' in item) || !('name' in item)) {
+    throw new Error('WooCommerce returned an invalid category response.')
+  }
+  const row = item as { id: number; name: string; parent?: number; count?: number }
+  const category = { id: Number(row.id), name: String(row.name), parent: Number(row.parent || 0), count: Number(row.count || 0) }
+  cacheWooCategories(siteId, [category])
+  return category
+}
+
 export async function searchWooProductCategories(siteIdInput: unknown, queryInput: unknown): Promise<WooProductCategory[]> {
   const siteId = z.string().uuid().parse(siteIdInput)
   const query = z.string().trim().max(100).parse(queryInput)
