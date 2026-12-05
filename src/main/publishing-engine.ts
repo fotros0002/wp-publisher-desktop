@@ -1,7 +1,7 @@
-import { safeStorage, net } from 'electron'
+import { app, safeStorage, net } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { basename } from 'node:path'
+import { basename, join } from 'node:path'
 import { getDatabase } from './database'
 
 type JobRow = {
@@ -162,16 +162,68 @@ async function resolveDownloadUrl(row: JobRow): Promise<{ name: string; file: st
   return { name: basename(row.download_file_path), file: media.source_url }
 }
 
+const localMediaPattern = /wp-local-media:\/\/([0-9a-f-]{36})/gi
+
+async function resolveLocalMedia(row: JobRow, localId: string): Promise<string> {
+  const db = getDatabase()
+  const cached = db.prepare('SELECT remote_url FROM product_media_uploads WHERE site_id=? AND local_id=?')
+    .get(row.site_id, localId) as { remote_url: string } | undefined
+  if (cached) return cached.remote_url
+  const localPath = join(app.getPath('userData'), 'media', `${localId}.webp`)
+  const bytes = await readFile(localPath)
+  if (bytes.length > 25 * 1024 * 1024) throw new Error('Queued WebP image exceeds the 25 MB upload limit.')
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure credential storage is unavailable.')
+  const auth = JSON.parse(safeStorage.decryptString(Buffer.from(row.credentials_encrypted, 'base64'))) as { username?: string; password?: string }
+  if (!auth.username || !auth.password) throw new Error('WordPress username and Application Password are required to upload queued images.')
+  const fileName = `${localId}.webp`
+  const response = await fetch(`${row.url}/wp-json/wp/v2/media`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${auth.username}:${auth.password.replace(/\s+/g, ' ').trim()}`).toString('base64')}`,
+      'Content-Disposition': `attachment; filename="${fileName}"`,
+      'Content-Type': 'image/webp',
+      Accept: 'application/json'
+    },
+    body: bytes,
+    redirect: 'error',
+    signal: AbortSignal.timeout(60000)
+  })
+  if (!response.ok) throw new Error(`Queued image upload failed (HTTP ${response.status}).`)
+  const media = await response.json() as { id?: number; source_url?: string }
+  if (!media.id || !media.source_url) throw new Error('WordPress returned an invalid queued image response.')
+  db.prepare('INSERT OR REPLACE INTO product_media_uploads (site_id, local_id, remote_media_id, remote_url, uploaded_at) VALUES (?, ?, ?, ?, ?)')
+    .run(row.site_id, localId, media.id, media.source_url, new Date().toISOString())
+  return media.source_url
+}
+
+async function resolveHtmlMedia(row: JobRow, html: string): Promise<string> {
+  let result = html
+  const matches = [...html.matchAll(localMediaPattern)]
+  for (const match of matches) {
+    const marker = match[0]
+    const localId = match[1]
+    if (localId) result = result.split(marker).join(await resolveLocalMedia(row, localId))
+  }
+  return result
+}
+
 async function productPayload(row: JobRow, sku: string): Promise<Record<string, unknown>> {
   let categoryIds: number[] = []
   try { categoryIds = JSON.parse(row.category_ids_json) as number[] } catch { /* use no categories */ }
   const download = await resolveDownloadUrl(row)
+  const description = await resolveHtmlMedia(row, row.description)
+  const shortDescription = await resolveHtmlMedia(row, row.short_description)
+  const imageUrl = row.image_url.startsWith('wp-local-media://')
+    ? await resolveLocalMedia(row, row.image_url.slice('wp-local-media://'.length))
+    : row.image_url
+  getDatabase().prepare('UPDATE products SET description=?, short_description=?, image_url=?, updated_at=? WHERE id=?')
+    .run(description, shortDescription, imageUrl, new Date().toISOString(), row.product_id)
   return {
     name: row.name,
     type: 'simple',
     status: 'publish',
-    description: row.description,
-    short_description: row.short_description,
+    description,
+    short_description: shortDescription,
     sku,
     regular_price: row.regular_price,
     sale_price: row.sale_price,
@@ -179,7 +231,7 @@ async function productPayload(row: JobRow, sku: string): Promise<Record<string, 
     downloadable: Boolean(row.is_downloadable),
     downloads: download ? [download] : [],
     categories: categoryIds.map(id => ({ id })),
-    images: row.image_url ? [{ src: row.image_url }] : [],
+    images: imageUrl ? [{ src: imageUrl }] : [],
     meta_data: [{ key: '_wp_publisher_job_id', value: row.id }]
   }
 }

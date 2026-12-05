@@ -94,6 +94,9 @@ export function getDatabase(): Database.Database {
   if (!productColumns.some(column => column.name === 'image_url')) {
     database.exec("ALTER TABLE products ADD COLUMN image_url TEXT NOT NULL DEFAULT ''")
   }
+  if (!productColumns.some(column => column.name === 'download_media_url')) {
+    database.exec("ALTER TABLE products ADD COLUMN download_media_url TEXT NOT NULL DEFAULT ''")
+  }
 
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(1)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(2)
@@ -128,6 +131,7 @@ export function getDatabase(): Database.Database {
     );
   `)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(8)
+  database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(9)
   return database
 }
 
