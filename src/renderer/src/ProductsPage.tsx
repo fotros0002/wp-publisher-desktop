@@ -33,6 +33,7 @@ export default function ProductsPage(): JSX.Element {
   const [loading, setLoading] = useState(true)
   const [categoryQuery, setCategoryQuery] = useState('')
   const [categoryResults, setCategoryResults] = useState<Category[]>([])
+  const [allCategories, setAllCategories] = useState<Category[]>([])
   const [selectedCategories, setSelectedCategories] = useState<Category[]>([])
   const [categoriesLoading, setCategoriesLoading] = useState(false)
   const [categoryError, setCategoryError] = useState('')
@@ -56,6 +57,7 @@ export default function ProductsPage(): JSX.Element {
   useEffect(() => {
     if (!creating || !form.siteId) {
       setCategoryResults([])
+      setAllCategories([])
       return
     }
     let cancelled = false
@@ -63,8 +65,10 @@ export default function ProductsPage(): JSX.Element {
       setCategoriesLoading(true)
       setCategoryError('')
       try {
-        const rows = await window.productApi.searchCategories(form.siteId, categoryQuery.trim())
-        if (!cancelled) setCategoryResults(rows)
+        const rows = categoryQuery.trim()
+          ? await window.productApi.searchCategories(form.siteId, categoryQuery.trim())
+          : await window.productApi.listCategories(form.siteId)
+        if (!cancelled) { setCategoryResults(rows); if (!categoryQuery.trim()) setAllCategories(rows) }
       } catch (reason) {
         if (!cancelled) {
           setCategoryResults([])
@@ -97,6 +101,7 @@ export default function ProductsPage(): JSX.Element {
     try {
       const category = await window.productApi.createCategory(form.siteId, name, Number(newCategoryParent))
       setCategoryResults(current => [...current.filter(item => item.id !== category.id), category])
+      setAllCategories(current => [...current.filter(item => item.id !== category.id), category])
       setSelectedCategories(current => current.some(item => item.id === category.id) ? current : [...current, category])
       setNewCategoryName(''); setNewCategoryParent('0'); setCategoryQuery('')
     } catch (reason) {
@@ -206,7 +211,7 @@ export default function ProductsPage(): JSX.Element {
                 placeholder={t('newCategoryName')} aria-label={t('newCategoryName')} />
               <select value={newCategoryParent} onChange={event => setNewCategoryParent(event.target.value)} aria-label={t('parentCategory')}>
                 <option value="0">{t('noParentCategory')}</option>
-                {categoryResults.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+                {allCategories.map(category => <option key={category.id} value={category.id}>{category.parent ? '↳ ' : ''}{category.name}</option>)}
               </select>
               <button type="button" className="secondary-button" disabled={!newCategoryName.trim() || creatingCategory}
                 onClick={() => void createCategory()}>{creatingCategory ? t('creatingCategory') : t('createCategory')}</button>
