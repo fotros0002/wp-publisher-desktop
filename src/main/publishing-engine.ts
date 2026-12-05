@@ -277,7 +277,8 @@ export async function checkStoreHealth(): Promise<void> {
     const sites = db.prepare('SELECT id, url, platform, credentials_encrypted FROM sites').all() as Array<{
       id: string; url: string; platform: string; credentials_encrypted: string
     }>
-    for (const site of sites) {
+    const checkedAt = new Date().toISOString()
+    const results = await Promise.all(sites.map(async site => {
       let siteOk = false
       let siteCode: number | null = null
       let siteMessage = ''
@@ -323,13 +324,18 @@ export async function checkStoreHealth(): Promise<void> {
         apiOk = 0
         apiMessage = error instanceof Error ? error.message : 'API check failed'
       }
-      db.prepare(`INSERT INTO site_health_checks
-        (id, site_id, checked_at, ok, latency_ms, http_status, message, api_ok, api_http_status, api_message)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-          randomUUID(), site.id, new Date().toISOString(), siteOk ? 1 : 0, latency,
-          siteCode, siteMessage.slice(0, 500), apiOk, apiCode, apiMessage.slice(0, 500)
-        )
-    }
+      return { site, siteOk, siteCode, siteMessage, latency, apiOk, apiCode, apiMessage }
+    }))
+    const insert = db.prepare(`INSERT INTO site_health_checks
+      (id, site_id, checked_at, ok, latency_ms, http_status, message, api_ok, api_http_status, api_message)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    const saveResults = db.transaction(() => {
+      for (const result of results) {
+        insert.run(randomUUID(), result.site.id, checkedAt, result.siteOk ? 1 : 0, result.latency,
+          result.siteCode, result.siteMessage.slice(0, 500), result.apiOk, result.apiCode, result.apiMessage.slice(0, 500))
+      }
+    })
+    saveResults()
   } finally { healthRunning = false }
 }
 export function startBackgroundServices(): void {
@@ -339,7 +345,7 @@ export function startBackgroundServices(): void {
   }
   if (!healthTimer) {
     void checkStoreHealth()
-    healthTimer = setInterval(() => void checkStoreHealth(), 60000)
+    healthTimer = setInterval(() => void checkStoreHealth(), 300000)
   }
 }
 
