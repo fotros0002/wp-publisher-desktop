@@ -8,8 +8,7 @@ type Product = {
   id: string; siteId: string; siteName: string; name: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
   downloadFilePath: string; status: string; description: string; shortDescription: string
-  imageUrl: string; categoryIds: number[]; regularPrice: string; salePrice: string
-  isVirtual: boolean; isDownloadable: boolean
+  imageUrl: string; categoryIds: number[]
 }
 type Category = { id: number; name: string; parent: number; count: number }
 type FormState = {
