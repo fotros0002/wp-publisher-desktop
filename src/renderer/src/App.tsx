@@ -184,7 +184,7 @@ export default function App(): JSX.Element {
 
         {active === 'sites' && <section className="sites-page">
           <div className="page-intro"><div><h2>{t('manageSites')}</h2><p>{t('manageSitesHint')}</p></div>
-            {!showForm && <button className="primary-button" onClick={() => { setForm(emptyForm); setShowForm(true); setNotice(null) }}><Plus size={18} />{t('addSite')}</button>}
+            {!showForm && <button className="primary-button" onClick={() => { setForm(emptyForm); setEditingSiteId(null); setWizardStep(0); setShowForm(true); setNotice(null) }}><Plus size={18} />{t('addSite')}</button>}
           </div>
           {showForm && <section className="panel form-panel site-wizard">
             <div className="panel-heading"><div><span className="eyebrow">{t('siteWizard')}</span><h3>{editingSiteId ? t('editSite') : t('newSite')}</h3><p>{t('credentialsStayLocal')}</p></div><button className="icon-button" onClick={() => { setShowForm(false); setEditingSiteId(null); setWizardStep(0); setNotice(null) }}><X size={18} /></button></div>
