@@ -30,6 +30,8 @@ function mapProduct(row: Record<string, unknown>): ProductSummary {
     name: String(row.name), sku: String(row.sku), regularPrice: String(row.regular_price),
     salePrice: String(row.sale_price), isVirtual: Boolean(row.is_virtual),
     isDownloadable: Boolean(row.is_downloadable), downloadFilePath: String(row.download_file_path), imageUrl: String(row.image_url || ''),
+    description: String(row.description || ''), shortDescription: String(row.short_description || ''),
+    categoryIds: JSON.parse(String(row.category_ids_json || '[]')) as number[],
     status: String(row.status), createdAt: String(row.created_at), updatedAt: String(row.updated_at)
   }
 }

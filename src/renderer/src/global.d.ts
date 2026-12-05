@@ -27,15 +27,16 @@ declare global {
       syncProductCategories: (siteId: string) => Promise<{ count: number }>
     }
     productApi: {
-      list: () => Promise<Array<{ id: string; siteId: string; siteName: string; name: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; imageUrl: string; status: string; createdAt: string; updatedAt: string }>>
-      create: (input: { siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]; imageUrl: string }) => Promise<unknown>
+      list: () => Promise<Array<{ id: string; siteId: string; siteName: string; name: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; imageUrl: string; description: string; shortDescription: string; categoryIds: number[]; status: string; createdAt: string; updatedAt: string }>>
+      create: (input: { id?: string; siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]; imageUrl: string }) => Promise<unknown>
       listCategories: (siteId: string) => Promise<Array<{ id: number; name: string; parent: number; count: number }>>
       searchCategories: (siteId: string, query: string) => Promise<Array<{ id: number; name: string; parent: number; count: number }>>
       createCategory: (siteId: string, name: string, parent: number) => Promise<{ id: number; name: string; parent: number; count: number }>
       delete: (id: string) => Promise<{ success: true }>
       queue: (id: string) => Promise<{ success: true }>
     }
-    queueApi: { list: () => Promise<Array<{ id: string; status: string; attempts: number; last_error: string; created_at: string; product_name: string; site_name: string }>> }
+    queueApi: { list: () => Promise<Array<{ id: string; status: string; attempts: number; last_error: string; created_at: string; product_name: string; site_name: string }>>; retry: (id: string) => Promise<{ success: true }> }
+    healthApi: { overview: () => Promise<{ internetOnline: boolean; sampledAt: string; sites: Array<{ id: string; name: string; url: string; platform: string; online: number | null; latency_ms: number | null; last_checked: string | null; checks_24h: number; uptime_24h: number; checks_7d: number; uptime_7d: number; checks_30d: number; uptime_30d: number }>; history: Array<{ site_id: string; checked_at: string; ok: number; latency_ms: number }>; queue: Array<{ status: string; count: number }> }> }
     mediaApi: {
       selectPdf: () => Promise<{ fileName: string; localPath: string; size: number } | null>
       selectImage: () => Promise<{ fileName: string; mimeType: string; base64: string; size: number } | null>
