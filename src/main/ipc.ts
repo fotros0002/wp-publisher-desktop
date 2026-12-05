@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
-import { listSites, removeSite, saveSite, searchWooProductCategories, syncWooProductCategories, createWooProductCategory, testSiteConnection } from './site-store'
+import { listSites, removeSite, saveSite, searchWooProductCategories, syncWooProductCategories, createWooProductCategory, testSiteConnection, listCredentialProfiles, saveCredentialProfile, getCredentialProfile, removeCredentialProfile } from './site-store'
 import { deleteProduct, listProducts, listPublishingQueue, queueProduct, saveProduct } from './product-store'
 import { selectAndStorePdf } from './media-store'
 
@@ -10,6 +10,10 @@ export function registerIpcHandlers(): void {
   if (registered) return
   registered = true
   ipcMain.handle('sites:list', () => listSites())
+  ipcMain.handle('credentials:list', () => listCredentialProfiles())
+  ipcMain.handle('credentials:save', (_event, input: unknown) => saveCredentialProfile(input))
+  ipcMain.handle('credentials:get', (_event, id: unknown) => getCredentialProfile(id))
+  ipcMain.handle('credentials:delete', (_event, id: unknown) => removeCredentialProfile(id))
   ipcMain.handle('sites:create', async (_event, input: unknown) => {
     const site = saveSite(input)
     if (site.platform === 'woocommerce') {
