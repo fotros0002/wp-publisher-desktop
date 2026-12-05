@@ -15,6 +15,7 @@ type JobRow = {
 let workerTimer: NodeJS.Timeout | undefined
 let healthTimer: NodeJS.Timeout | undefined
 let running = false
+let healthRunning = false
 let internetReachable = net.isOnline()
 
 async function probeInternet(): Promise<boolean> {
@@ -268,40 +269,69 @@ export async function processPublishingQueue(): Promise<void> {
 }
 
 export async function checkStoreHealth(): Promise<void> {
-  await probeInternet()
-  const db = getDatabase()
-  const sites = db.prepare('SELECT id, url, platform, credentials_encrypted FROM sites').all() as Array<{
-    id: string; url: string; platform: string; credentials_encrypted: string
-  }>
-  for (const site of sites) {
-    const started = Date.now()
-    let ok = false
-    let code: number | null = null
-    let message = ''
-    try {
-      if (!net.isOnline()) throw new Error('Device is offline')
-      if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure credential storage is unavailable')
-      const auth = JSON.parse(safeStorage.decryptString(Buffer.from(site.credentials_encrypted, 'base64'))) as {
-        username?: string; password?: string; consumerKey?: string; consumerSecret?: string
+  if (healthRunning) return
+  healthRunning = true
+  try {
+    await probeInternet()
+    const db = getDatabase()
+    const sites = db.prepare('SELECT id, url, platform, credentials_encrypted FROM sites').all() as Array<{
+      id: string; url: string; platform: string; credentials_encrypted: string
+    }>
+    for (const site of sites) {
+      let siteOk = false
+      let siteCode: number | null = null
+      let siteMessage = ''
+      let latency = 0
+      let apiOk: number | null = null
+      let apiCode: number | null = null
+      let apiMessage = ''
+      try {
+        if (!net.isOnline()) throw new Error('Device is offline')
+        const started = Date.now()
+        let ping: Response
+        try {
+          ping = await fetch(site.url, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(8000) })
+        } catch {
+          ping = await fetch(site.url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(8000) })
+        }
+        latency = Date.now() - started
+        siteCode = ping.status
+        siteOk = ping.status < 500
+        if (!siteOk) siteMessage = `Website returned HTTP ${ping.status}`
+      } catch (error) {
+        siteMessage = error instanceof Error ? error.message : 'Website ping failed'
       }
-      const isWoo = site.platform === 'woocommerce'
-      const token = isWoo
-        ? Buffer.from(`${auth.consumerKey || ''}:${auth.consumerSecret || ''}`).toString('base64')
-        : Buffer.from(`${auth.username || ''}:${(auth.password || '').replace(/\s+/g, ' ').trim()}`).toString('base64')
-      const endpoint = isWoo ? 'wc/v3/products?per_page=1' : 'wp/v2/users/me'
-      const response = await fetch(`${site.url}/wp-json/${endpoint}`, {
-        headers: { Authorization: `Basic ${token}`, Accept: 'application/json' },
-        redirect: 'error', signal: AbortSignal.timeout(12000)
-      })
-      code = response.status
-      ok = response.ok
-      if (!ok) message = `HTTP ${response.status}`
-    } catch (error) { message = error instanceof Error ? error.message : 'Connection failed' }
-    db.prepare(`INSERT INTO site_health_checks (id, site_id, checked_at, ok, latency_ms, http_status, message)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`).run(randomUUID(), site.id, new Date().toISOString(), ok ? 1 : 0, Date.now() - started, code, message.slice(0, 500))
-  }
+      try {
+        if (!net.isOnline()) throw new Error('Device is offline')
+        if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure credential storage is unavailable')
+        const auth = JSON.parse(safeStorage.decryptString(Buffer.from(site.credentials_encrypted, 'base64'))) as {
+          username?: string; password?: string; consumerKey?: string; consumerSecret?: string
+        }
+        const isWoo = site.platform === 'woocommerce'
+        const token = isWoo
+          ? Buffer.from(`${auth.consumerKey || ''}:${auth.consumerSecret || ''}`).toString('base64')
+          : Buffer.from(`${auth.username || ''}:${(auth.password || '').replace(/\\s+/g, ' ').trim()}`).toString('base64')
+        const endpoint = isWoo ? 'wc/v3/products?per_page=1' : 'wp/v2/users/me'
+        const response = await fetch(`${site.url}/wp-json/${endpoint}`, {
+          headers: { Authorization: `Basic ${token}`, Accept: 'application/json' },
+          redirect: 'follow', signal: AbortSignal.timeout(12000)
+        })
+        apiCode = response.status
+        apiOk = response.ok ? 1 : 0
+        if (!response.ok) apiMessage = `API returned HTTP ${response.status}`
+      } catch (error) {
+        apiOk = 0
+        apiMessage = error instanceof Error ? error.message : 'API check failed'
+      }
+      db.prepare(`INSERT INTO site_health_checks
+        (id, site_id, checked_at, ok, latency_ms, http_status, message, api_ok, api_http_status, api_message)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+          randomUUID(), site.id, new Date().toISOString(), siteOk ? 1 : 0, latency,
+          siteCode, siteMessage.slice(0, 500), apiOk, apiCode, apiMessage.slice(0, 500)
+        )
+    }
+  } finally { healthRunning = false }
 }
-
 export function startBackgroundServices(): void {
   if (!workerTimer) {
     void processPublishingQueue()
@@ -327,6 +357,9 @@ export function getHealthOverview(): unknown {
       (SELECT ok FROM site_health_checks h WHERE h.site_id=s.id ORDER BY checked_at DESC LIMIT 1) AS online,
       (SELECT latency_ms FROM site_health_checks h WHERE h.site_id=s.id ORDER BY checked_at DESC LIMIT 1) AS latency_ms,
       (SELECT checked_at FROM site_health_checks h WHERE h.site_id=s.id ORDER BY checked_at DESC LIMIT 1) AS last_checked,
+      (SELECT api_ok FROM site_health_checks h WHERE h.site_id=s.id ORDER BY checked_at DESC LIMIT 1) AS api_ok,
+      (SELECT api_http_status FROM site_health_checks h WHERE h.site_id=s.id ORDER BY checked_at DESC LIMIT 1) AS api_http_status,
+      (SELECT api_message FROM site_health_checks h WHERE h.site_id=s.id ORDER BY checked_at DESC LIMIT 1) AS api_message,
       (SELECT COUNT(*) FROM site_health_checks h WHERE h.site_id=s.id AND datetime(h.checked_at) >= datetime('now','-24 hours')) AS checks_24h,
       (SELECT COALESCE(AVG(ok)*100,0) FROM site_health_checks h WHERE h.site_id=s.id AND datetime(h.checked_at) >= datetime('now','-24 hours')) AS uptime_24h,
       (SELECT COUNT(*) FROM site_health_checks h WHERE h.site_id=s.id AND datetime(h.checked_at) >= datetime('now','-7 days')) AS checks_7d,
