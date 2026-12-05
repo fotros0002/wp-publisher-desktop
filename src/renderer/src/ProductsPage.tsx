@@ -65,9 +65,13 @@ export default function ProductsPage(): JSX.Element {
       setCategoriesLoading(true)
       setCategoryError('')
       try {
-        const rows = categoryQuery.trim()
+        let rows = categoryQuery.trim()
           ? await window.productApi.searchCategories(form.siteId, categoryQuery.trim())
           : await window.productApi.listCategories(form.siteId)
+        if (!categoryQuery.trim() && rows.length === 0) {
+          await window.siteApi.syncProductCategories(form.siteId)
+          rows = await window.productApi.listCategories(form.siteId)
+        }
         if (!cancelled) { setCategoryResults(rows); if (!categoryQuery.trim()) setAllCategories(rows) }
       } catch (reason) {
         if (!cancelled) {
