@@ -4,8 +4,8 @@ import { z } from 'zod'
 import { getDatabase } from './database'
 
 const credentialsSchema = z.object({
-  username: z.string().trim().max(200).optional().default(''),
-  password: z.string().max(2000).optional().default(''),
+  username: z.string().trim().min(1).max(200),
+  password: z.string().min(1).max(2000),
   consumerKey: z.string().max(500).optional().default(''),
   consumerSecret: z.string().max(500).optional().default('')
 }).strict()
@@ -60,46 +60,44 @@ export function listSites(): SiteSummary[] {
 export async function testSiteConnection(input: unknown): Promise<{ ok: true; message: string; siteName: string }> {
   const parsed = siteInputSchema.parse(input)
   const baseUrl = normalizeUrl(parsed.url)
-  const authValue = parsed.platform === 'woocommerce'
-    ? `${parsed.credentials.consumerKey}:${parsed.credentials.consumerSecret}`
-    : `${parsed.credentials.username}:${parsed.credentials.password.replace(/\s+/g, ' ').trim()}`
-  if (authValue.startsWith(':') || authValue.endsWith(':')) {
-    throw new Error(parsed.platform === 'woocommerce'
-      ? 'Enter both WooCommerce API key and secret.'
-      : 'Enter the WordPress username and application password.')
+  const wpAuth = `${parsed.credentials.username}:${parsed.credentials.password.replace(/\\s+/g, ' ').trim()}`
+  const wcAuth = `${parsed.credentials.consumerKey}:${parsed.credentials.consumerSecret}`
+  if (parsed.platform === 'woocommerce' && (!parsed.credentials.consumerKey || !parsed.credentials.consumerSecret)) {
+    throw new Error('Enter both WooCommerce API key and secret.')
   }
-  const endpoint = parsed.platform === 'woocommerce'
-    ? `${baseUrl}/wp-json/wc/v3/products?per_page=1`
-    : `${baseUrl}/wp-json/wp/v2/users/me?context=edit`
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 12000)
+  const timeout = setTimeout(() => controller.abort(), 15000)
   try {
-    const response = await fetch(endpoint, {
+    const wpResponse = await fetch(`${baseUrl}/wp-json/wp/v2/users/me?context=edit`, {
       method: 'GET',
-      headers: { Authorization: `Basic ${Buffer.from(authValue).toString('base64')}`, Accept: 'application/json' },
-      signal: controller.signal,
-      redirect: 'error'
+      headers: { Authorization: `Basic ${Buffer.from(wpAuth).toString('base64')}`, Accept: 'application/json' },
+      signal: controller.signal, redirect: 'error'
     })
-    if (!response.ok) {
-      if (response.status === 401 || response.status === 403) {
-        throw new Error('Login failed or the API key does not have the required permissions. Check the credentials and try again.')
-      }
-      if (response.status === 404) throw new Error('The API address was not found. Check the website URL and WordPress REST API availability.')
-      throw new Error(`The website returned HTTP ${response.status}. Please try again or contact the website administrator.`)
+    if (!wpResponse.ok) {
+      if (wpResponse.status === 401 || wpResponse.status === 403) throw new Error('WordPress username or Application Password is invalid, or the account lacks REST API access.')
+      if (wpResponse.status === 404) throw new Error('WordPress REST API endpoint was not found. Check the website URL.')
+      throw new Error(`WordPress authentication failed (HTTP ${wpResponse.status}).`)
     }
-    const data: unknown = await response.json()
-    const siteName = parsed.platform === 'woocommerce'
-      ? parsed.name
-      : typeof data === 'object' && data !== null && 'name' in data && typeof data.name === 'string'
-        ? data.name : parsed.name
-    return { ok: true, message: 'Connection and API authentication successful.', siteName }
+    const wpUser: unknown = await wpResponse.json()
+    if (parsed.platform === 'woocommerce') {
+      const wcResponse = await fetch(`${baseUrl}/wp-json/wc/v3/products?per_page=1`, {
+        method: 'GET',
+        headers: { Authorization: `Basic ${Buffer.from(wcAuth).toString('base64')}`, Accept: 'application/json' },
+        signal: controller.signal, redirect: 'error'
+      })
+      if (!wcResponse.ok) {
+        if (wcResponse.status === 401 || wcResponse.status === 403) throw new Error('WooCommerce API key is invalid or does not have the required permissions.')
+        throw new Error(`WooCommerce API check failed (HTTP ${wcResponse.status}).`)
+      }
+    }
+    const siteName = typeof wpUser === 'object' && wpUser !== null && 'name' in wpUser && typeof wpUser.name === 'string'
+      ? wpUser.name : parsed.name
+    return { ok: true, message: 'WordPress Application Password and API authentication successful.', siteName }
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') throw new Error('Connection timed out. Check the internet connection and website address.')
     if (error instanceof Error) throw error
     throw new Error('Could not connect to the website.')
-  } finally {
-    clearTimeout(timeout)
-  }
+  } finally { clearTimeout(timeout) }
 }
 
 export function saveSite(input: unknown): SiteSummary {
