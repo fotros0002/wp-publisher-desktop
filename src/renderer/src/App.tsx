@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode, type JSX } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Activity, BookOpen, CheckCircle2, Clock3, FileText, Globe2,
@@ -17,7 +17,7 @@ const navigation = [
   { key: 'settings', icon: Settings }
 ] as const
 
-export default function App(): React.JSX.Element {
+export default function App(): JSX.Element {
   const { t, i18n } = useTranslation()
   const [active, setActive] = useState('dashboard')
   const isPersian = i18n.language === 'fa'
