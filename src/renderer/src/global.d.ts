@@ -27,8 +27,8 @@ declare global {
       syncProductCategories: (siteId: string) => Promise<{ count: number }>
     }
     productApi: {
-      list: () => Promise<Array<{ id: string; siteId: string; siteName: string; name: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; status: string; createdAt: string; updatedAt: string }>>
-      create: (input: { siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[] }) => Promise<unknown>
+      list: () => Promise<Array<{ id: string; siteId: string; siteName: string; name: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; imageUrl: string; status: string; createdAt: string; updatedAt: string }>>
+      create: (input: { siteId: string; name: string; description: string; shortDescription: string; sku: string; regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean; downloadFilePath: string; categoryIds: number[]; imageUrl: string }) => Promise<unknown>
       searchCategories: (siteId: string, query: string) => Promise<Array<{ id: number; name: string; parent: number; count: number }>>
       createCategory: (siteId: string, name: string, parent: number) => Promise<{ id: number; name: string; parent: number; count: number }>
       delete: (id: string) => Promise<{ success: true }>
