@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('siteApi', {
   deleteCredentialProfile: (id: string) => ipcRenderer.invoke('credentials:delete', id),
   create: (input: SiteInput): Promise<SiteSummary> => ipcRenderer.invoke('sites:create', input),
   delete: (id: string): Promise<{ success: true }> => ipcRenderer.invoke('sites:delete', id),
+  getCredentials: (id: string) => ipcRenderer.invoke('sites:get-credentials', id),
+  update: (input: SiteInput & { id: string }) => ipcRenderer.invoke('sites:update', input),
   testConnection: (input: SiteInput): Promise<{ ok: true; message: string; siteName: string }> =>
     ipcRenderer.invoke('sites:test-connection', input),
   syncProductCategories: (siteId: string): Promise<{ count: number }> =>
