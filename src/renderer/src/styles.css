@@ -53,3 +53,5 @@
 .site-detail-modal .form-actions{margin-top:22px}
 @keyframes modal-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:650px){.wizard-progress{gap:4px;padding:10px 6px}.wizard-step{flex-direction:column;gap:5px;text-align:center}.wizard-step small{font-size:9px}.site-row-actions{gap:0}.site-row-actions .icon-button{width:31px;height:31px}.wizard-review-row,.site-detail-row{align-items:flex-start;flex-direction:column}.wizard-review-row strong,.site-detail-row strong{max-width:100%;text-align:start}}
+
+.credential-repair-intro{margin:18px 0;color:#667085;font-size:12px;line-height:1.9;text-align:center}.credential-repair-modal .form-grid{margin-top:12px}
