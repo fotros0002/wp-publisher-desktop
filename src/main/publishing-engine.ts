@@ -15,6 +15,16 @@ type JobRow = {
 let workerTimer: NodeJS.Timeout | undefined
 let healthTimer: NodeJS.Timeout | undefined
 let running = false
+let internetReachable = net.isOnline()
+
+async function probeInternet(): Promise<boolean> {
+  if (!net.isOnline()) { internetReachable = false; return false }
+  try {
+    const response = await fetch('https://connectivitycheck.gstatic.com/generate_204', { signal: AbortSignal.timeout(5000), redirect: 'error' })
+    internetReachable = response.status === 204 || response.ok
+  } catch { internetReachable = false }
+  return internetReachable
+}
 
 function credentials(row: JobRow): { consumerKey: string; consumerSecret: string } {
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure credential storage is unavailable.')
@@ -206,6 +216,7 @@ export async function processPublishingQueue(): Promise<void> {
 }
 
 export async function checkStoreHealth(): Promise<void> {
+  await probeInternet()
   const db = getDatabase()
   const sites = db.prepare('SELECT id, url, platform, credentials_encrypted FROM sites').all() as Array<{
     id: string; url: string; platform: string; credentials_encrypted: string
@@ -282,5 +293,5 @@ export function getHealthOverview(): unknown {
     ORDER BY checked_at DESC LIMIT 500
   `).all()
   const queue = db.prepare(`SELECT status, COUNT(*) AS count FROM publishing_jobs GROUP BY status`).all()
-  return { internetOnline: net.isOnline(), sites, history, queue, sampledAt: new Date().toISOString() }
+  return { internetOnline: internetReachable, sites, history, queue, sampledAt: new Date().toISOString() }
 }
