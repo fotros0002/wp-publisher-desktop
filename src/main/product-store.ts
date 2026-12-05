@@ -13,13 +13,14 @@ const productSchema = z.object({
   isVirtual: z.boolean().default(false),
   isDownloadable: z.boolean().default(false),
   downloadFilePath: z.string().max(2000).default(''),
-  categoryIds: z.array(z.number().int().positive()).max(100).default([])
+  categoryIds: z.array(z.number().int().positive()).max(100).default([]),
+  imageUrl: z.string().url().max(2000).or(z.literal('')).default('')
 }).strict()
 
 export type ProductSummary = {
   id: string; siteId: string; siteName: string; name: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
-  downloadFilePath: string; status: string; createdAt: string; updatedAt: string
+  downloadFilePath: string; imageUrl: string; status: string; createdAt: string; updatedAt: string
 }
 
 function mapProduct(row: Record<string, unknown>): ProductSummary {
@@ -27,7 +28,7 @@ function mapProduct(row: Record<string, unknown>): ProductSummary {
     id: String(row.id), siteId: String(row.site_id), siteName: String(row.site_name),
     name: String(row.name), sku: String(row.sku), regularPrice: String(row.regular_price),
     salePrice: String(row.sale_price), isVirtual: Boolean(row.is_virtual),
-    isDownloadable: Boolean(row.is_downloadable), downloadFilePath: String(row.download_file_path),
+    isDownloadable: Boolean(row.is_downloadable), downloadFilePath: String(row.download_file_path), imageUrl: String(row.image_url || ''),
     status: String(row.status), createdAt: String(row.created_at), updatedAt: String(row.updated_at)
   }
 }
@@ -52,17 +53,17 @@ export function saveProduct(input: unknown): ProductSummary {
   db.prepare(`
     INSERT INTO products (
       id, site_id, name, description, short_description, sku, regular_price, sale_price,
-      is_virtual, is_downloadable, download_file_path, category_ids_json, status, created_at, updated_at
+      is_virtual, is_downloadable, download_file_path, category_ids_json, image_url, status, created_at, updated_at
     ) VALUES (
       @id, @siteId, @name, @description, @shortDescription, @sku, @regularPrice, @salePrice,
-      @isVirtual, @isDownloadable, @downloadFilePath, @categoryIds, 'draft', @now, @now
+      @isVirtual, @isDownloadable, @downloadFilePath, @categoryIds, @imageUrl, 'draft', @now, @now
     )
   `).run({
     id, siteId: product.siteId, name: product.name, description: product.description,
     shortDescription: product.shortDescription, sku: product.sku,
     regularPrice: product.regularPrice, salePrice: product.salePrice,
     isVirtual: product.isVirtual ? 1 : 0, isDownloadable: product.isDownloadable ? 1 : 0,
-    downloadFilePath: product.downloadFilePath, categoryIds: JSON.stringify(product.categoryIds), now
+    downloadFilePath: product.downloadFilePath, categoryIds: JSON.stringify(product.categoryIds), imageUrl: product.imageUrl, now
   })
   return listProducts().find(item => item.id === id)!
 }
