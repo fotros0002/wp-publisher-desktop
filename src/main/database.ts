@@ -98,7 +98,24 @@ export function getDatabase(): Database.Database {
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(1)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(2)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(3)
-  database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(4)
+  const jobColumns = database.prepare('PRAGMA table_info(publishing_jobs)').all() as Array<{ name: string }>
+  if (!jobColumns.some(column => column.name === 'next_attempt_at')) {
+    database.exec('ALTER TABLE publishing_jobs ADD COLUMN next_attempt_at TEXT')
+  }
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS site_health_checks (
+      id TEXT PRIMARY KEY,
+      site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+      checked_at TEXT NOT NULL,
+      ok INTEGER NOT NULL,
+      latency_ms INTEGER NOT NULL,
+      http_status INTEGER,
+      message TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_health_site_checked ON site_health_checks(site_id, checked_at DESC);
+  `)
+  database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(5)
+  database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(6)
   return database
 }
 

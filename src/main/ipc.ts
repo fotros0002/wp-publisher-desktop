@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { listSites, removeSite, saveSite, searchWooProductCategories, syncWooProductCategories, createWooProductCategory, listCachedWooProductCategories, testSiteConnection, listCredentialProfiles, saveCredentialProfile, getCredentialProfile, removeCredentialProfile } from './site-store'
 import { deleteProduct, listProducts, listPublishingQueue, queueProduct, saveProduct } from './product-store'
 import { selectAndStorePdf, selectImage, uploadWordPressImage } from './media-store'
+import { getHealthOverview, processPublishingQueue } from './publishing-engine'
 
 let registered = false
 
@@ -17,7 +18,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('sites:create', async (_event, input: unknown) => {
     const site = saveSite(input)
     if (site.platform === 'woocommerce') {
-      try { await syncWooProductCategories(site.id) } catch { /* Category search can retry online when the product form opens. */ }
+      try { await syncWooProductCategories(site.id) } catch { /* Retry when the store is reachable. */ }
     }
     return site
   })
@@ -30,8 +31,18 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('products:list', () => listProducts())
   ipcMain.handle('products:create', (_event, input: unknown) => saveProduct(input))
   ipcMain.handle('products:delete', (_event, id: unknown) => deleteProduct(id))
-  ipcMain.handle('products:queue', (_event, id: unknown) => queueProduct(id))
+  ipcMain.handle('products:queue', async (_event, id: unknown) => { const result = queueProduct(id); void processPublishingQueue(); return result })
   ipcMain.handle('queue:list', () => listPublishingQueue())
+  ipcMain.handle('health:overview', () => getHealthOverview())
+  ipcMain.handle('queue:retry', async (_event, id: unknown) => {
+    const jobId = z.string().uuid().parse(id)
+    const { getDatabase } = await import('./database')
+    const db = getDatabase()
+    const result = db.prepare("UPDATE publishing_jobs SET status='queued', next_attempt_at=NULL, last_error='', updated_at=? WHERE id=? AND status IN ('retry_wait','needs_attention','paused_offline')").run(new Date().toISOString(), jobId)
+    if (!result.changes) throw new Error('This publishing job cannot be retried in its current state.')
+    void processPublishingQueue()
+    return { success: true as const }
+  })
   ipcMain.handle('media:select-pdf', () => selectAndStorePdf())
   ipcMain.handle('media:select-image', () => selectImage())
   ipcMain.handle('media:upload-image', (_event, siteId: unknown, fileName: unknown, base64: unknown) => uploadWordPressImage(siteId, fileName, base64))

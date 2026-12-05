@@ -2,6 +2,7 @@ import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { closeDatabase, getDatabase } from './database'
 import { registerIpcHandlers } from './ipc'
+import { startBackgroundServices, stopBackgroundServices } from './publishing-engine'
 
 const createWindow = (): void => {
   const window = new BrowserWindow({
@@ -19,13 +20,14 @@ const createWindow = (): void => {
 app.whenReady().then(() => {
   getDatabase()
   registerIpcHandlers()
+  startBackgroundServices()
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
 
-app.on('before-quit', closeDatabase)
+app.on('before-quit', () => { stopBackgroundServices(); closeDatabase() })
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
