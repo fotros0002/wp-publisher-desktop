@@ -1,0 +1,58 @@
+:root {
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  color: #172033;
+  background: #f5f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 900px; min-height: 100vh; }
+button { font: inherit; cursor: pointer; }
+.app-shell { display: flex; min-height: 100vh; background: #f5f7fb; }
+.sidebar { width: 248px; flex-shrink: 0; display: flex; flex-direction: column; padding: 24px 16px; background: #111827; color: #e5e7eb; }
+.rtl .sidebar { border-left: 1px solid #253044; }
+.ltr .sidebar { border-right: 1px solid #253044; }
+.brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 30px; }
+.brand-mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; color: white; background: #4f46e5; }
+.brand strong, .brand small { display: block; }
+.brand strong { font-size: 15px; }
+.brand small { margin-top: 3px; color: #9ca3af; font-size: 11px; }
+.sidebar nav { display: grid; gap: 7px; }
+.nav-item { display: flex; align-items: center; gap: 12px; border: 0; border-radius: 9px; padding: 11px 12px; color: #cbd5e1; background: transparent; text-align: start; font-size: 13px; }
+.nav-item:hover, .nav-item.active { color: white; background: #293449; }
+.nav-item.active { box-shadow: inset 3px 0 #818cf8; }
+.rtl .nav-item.active { box-shadow: inset -3px 0 #818cf8; }
+.sidebar-footer { margin-top: auto; padding: 14px 10px 0; color: #a7f3d0; font-size: 12px; }
+.status-dot { display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%; background: #f59e0b; }
+.main-content { width: min(1200px, 100%); margin: 0 auto; padding: 30px 38px 48px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px; }
+.eyebrow { color: #6b7280; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+h1 { margin: 5px 0 0; font-size: 25px; }
+.language-button { display: flex; align-items: center; gap: 8px; border: 1px solid #dce1ea; border-radius: 9px; padding: 9px 13px; background: white; color: #374151; }
+.welcome-card { display: flex; justify-content: space-between; align-items: center; min-height: 180px; padding: 30px; border-radius: 17px; color: white; background: linear-gradient(120deg, #3730a3, #6366f1); }
+.welcome-card .eyebrow { color: #c7d2fe; }
+.welcome-card h2 { margin: 10px 0 7px; font-size: 24px; }
+.welcome-card p { max-width: 620px; margin: 0; color: #e0e7ff; font-size: 13px; line-height: 1.9; }
+.welcome-icon { display: grid; place-items: center; width: 92px; height: 92px; border: 1px solid #ffffff44; border-radius: 24px; background: #ffffff18; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0; }
+.stat-card, .panel, .donation-panel { border: 1px solid #e5e9f1; border-radius: 14px; background: white; }
+.stat-card { display: flex; align-items: center; gap: 14px; padding: 18px; }
+.stat-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: #4f46e5; background: #eef2ff; }
+.stat-card strong, .stat-card span { display: block; }
+.stat-card strong { font-size: 22px; }
+.stat-card span { margin-top: 2px; color: #6b7280; font-size: 12px; }
+.content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.panel { padding: 19px; }
+.panel-heading { display: flex; align-items: center; justify-content: space-between; color: #4b5563; }
+.panel-heading h3 { margin: 0; color: #172033; font-size: 15px; }
+.empty-state { min-height: 155px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; color: #9ca3af; text-align: center; }
+.empty-state strong { color: #374151; font-size: 13px; }
+.empty-state p { max-width: 300px; margin: 0; font-size: 11px; line-height: 1.8; }
+.donation-panel { margin-top: 18px; padding: 18px; }
+.donation-title { display: flex; align-items: center; gap: 9px; color: #3730a3; }
+.donation-panel p { color: #92400e; font-size: 12px; }
+.wallet-address { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border-radius: 9px; background: #f3f4f6; }
+.wallet-address code { overflow-wrap: anywhere; color: #374151; font-size: 11px; }
+.wallet-address button { flex-shrink: 0; border: 0; border-radius: 7px; padding: 7px 12px; color: white; background: #4f46e5; }
+.placeholder-panel { min-height: 360px; }
+@media (max-width: 1050px) { .sidebar { width: 210px; } .main-content { padding-inline: 22px; } }
