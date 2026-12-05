@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
-import { listSites, removeSite, saveSite, searchWooProductCategories, syncWooProductCategories, createWooProductCategory, listCachedWooProductCategories, testSiteConnection, listCredentialProfiles, saveCredentialProfile, getCredentialProfile, removeCredentialProfile } from './site-store'
+import { listSites, removeSite, saveSite, updateSite, getSiteCredentials, searchWooProductCategories, syncWooProductCategories, createWooProductCategory, listCachedWooProductCategories, testSiteConnection, listCredentialProfiles, saveCredentialProfile, getCredentialProfile, removeCredentialProfile } from './site-store'
 import { deleteProduct, listProducts, listPublishingQueue, queueProduct, saveProduct } from './product-store'
 import { selectAndStorePdf, selectImage, uploadWordPressImage, storeWebpImage } from './media-store'
 import { checkStoreHealth, getHealthOverview, processPublishingQueue } from './publishing-engine'
@@ -23,6 +23,15 @@ export function registerIpcHandlers(): void {
     return site
   })
   ipcMain.handle('sites:delete', (_event, id: unknown) => removeSite(z.string().uuid().parse(id)))
+  ipcMain.handle('sites:get-credentials', (_event, id: unknown) => getSiteCredentials(id))
+  ipcMain.handle('sites:update', async (_event, input: unknown) => {
+    const site = updateSite(input)
+    if (site.platform === 'woocommerce') {
+      try { await syncWooProductCategories(site.id) } catch { /* Categories can be refreshed later. */ }
+    }
+    void processPublishingQueue()
+    return site
+  })
   ipcMain.handle('sites:test-connection', (_event, input: unknown) => testSiteConnection(input))
   ipcMain.handle('sites:sync-product-categories', (_event, siteId: unknown) => syncWooProductCategories(siteId))
   ipcMain.handle('products:search-categories', (_event, siteId: unknown, query: unknown) => searchWooProductCategories(siteId, query))
