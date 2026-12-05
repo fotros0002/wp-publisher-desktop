@@ -30,6 +30,9 @@ export type SiteSummary = {
 function normalizeUrl(value: string): string {
   const parsed = new URL(value)
   if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Only HTTP and HTTPS website addresses are supported.')
+  if (parsed.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) {
+    throw new Error('For security, public websites must use HTTPS. HTTP is allowed only for localhost testing.')
+  }
   if (parsed.username || parsed.password) throw new Error('Do not include credentials in the website address.')
   return parsed.toString().replace(/\/$/, '')
 }
