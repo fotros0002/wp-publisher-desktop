@@ -81,6 +81,8 @@ export function saveProduct(input: unknown): ProductSummary {
         db.prepare(`INSERT INTO publishing_jobs (id, product_id, site_id, status, created_at, updated_at)
           VALUES (?, ?, ?, 'queued', ?, ?)`).run(randomUUID(), product.id, product.siteId, now, now)
         db.prepare("UPDATE products SET status='queued' WHERE id=?").run(product.id)
+      } else {
+        db.prepare("UPDATE products SET status='queued' WHERE id=?").run(product.id)
       }
     })()
     return listProducts().find(item => item.id === product.id)!
