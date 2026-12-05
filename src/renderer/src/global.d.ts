@@ -4,6 +4,10 @@ declare global {
   interface Window {
     appInfo: { platform: string; version: string }
     siteApi: {
+      listCredentialProfiles: () => Promise<Array<{ id: string; name: string; createdAt: string; updatedAt: string }>>
+      saveCredentialProfile: (input: { name: string; username: string; password: string }) => Promise<{ id: string; name: string; createdAt: string; updatedAt: string }>
+      getCredentialProfile: (id: string) => Promise<{ username: string; password: string }>
+      deleteCredentialProfile: (id: string) => Promise<{ success: true }>
       list: () => Promise<Array<{
         id: string; name: string; url: string
         platform: 'wordpress' | 'woocommerce'; createdAt: string; updatedAt: string
