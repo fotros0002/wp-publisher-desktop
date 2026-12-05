@@ -134,7 +134,7 @@ export default function ProductsPage(): JSX.Element {
         reader.readAsDataURL(blob)
       })
       const base64 = dataUrl.split(',')[1]
-      const stem = selected.fileName.replace(/\\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100) || 'product-image'
+      const stem = selected.fileName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100) || 'product-image'
       const uploaded = await window.mediaApi.uploadImage(form.siteId, `${stem}.webp`, base64)
       return uploaded.url
     } catch (reason) {
