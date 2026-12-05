@@ -126,6 +126,7 @@ export default function ProductsPage(): JSX.Element {
 
   const chooseSite = (siteId: string): void => {
     setForm(current => ({ ...current, siteId }))
+    setProductFiles(current => current.map(({ remoteUrl: _remoteUrl, ...file }) => file))
     setSelectedCategories([])
     setCategoryQuery('')
     setCategoryResults([])
