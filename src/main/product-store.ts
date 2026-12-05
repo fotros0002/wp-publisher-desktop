@@ -12,7 +12,8 @@ const productSchema = z.object({
   salePrice: z.string().trim().regex(/^\d*(\.\d{0,4})?$/).default(''),
   isVirtual: z.boolean().default(false),
   isDownloadable: z.boolean().default(false),
-  downloadFilePath: z.string().max(2000).default('')
+  downloadFilePath: z.string().max(2000).default(''),
+  categoryIds: z.array(z.number().int().positive()).max(100).default([])
 }).strict()
 
 export type ProductSummary = {
@@ -51,17 +52,17 @@ export function saveProduct(input: unknown): ProductSummary {
   db.prepare(`
     INSERT INTO products (
       id, site_id, name, description, short_description, sku, regular_price, sale_price,
-      is_virtual, is_downloadable, download_file_path, status, created_at, updated_at
+      is_virtual, is_downloadable, download_file_path, category_ids_json, status, created_at, updated_at
     ) VALUES (
       @id, @siteId, @name, @description, @shortDescription, @sku, @regularPrice, @salePrice,
-      @isVirtual, @isDownloadable, @downloadFilePath, 'draft', @now, @now
+      @isVirtual, @isDownloadable, @downloadFilePath, @categoryIds, 'draft', @now, @now
     )
   `).run({
     id, siteId: product.siteId, name: product.name, description: product.description,
     shortDescription: product.shortDescription, sku: product.sku,
     regularPrice: product.regularPrice, salePrice: product.salePrice,
     isVirtual: product.isVirtual ? 1 : 0, isDownloadable: product.isDownloadable ? 1 : 0,
-    downloadFilePath: product.downloadFilePath, now
+    downloadFilePath: product.downloadFilePath, categoryIds: JSON.stringify(product.categoryIds), now
   })
   return listProducts().find(item => item.id === id)!
 }
