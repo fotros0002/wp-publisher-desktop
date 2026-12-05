@@ -1,12 +1,22 @@
-import { useState, type ReactNode, type JSX } from 'react'
+import { useEffect, useState, type ReactNode, type JSX, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Activity, BookOpen, CheckCircle2, Clock3, FileText, Globe2,
-  Languages, LayoutDashboard, Package, Settings, Wallet
+  Activity, BookOpen, CheckCircle2, Clock3, FileText, Globe2, Languages,
+  LayoutDashboard, Package, Plus, Settings, Trash2, Wallet, X, ShieldCheck,
+  Wifi, AlertCircle, RefreshCw
 } from 'lucide-react'
 
 const walletAddress = '0x3a7064e1a71Dbe25A94186F5FaD3CeD8Ab9Ca7B1'
-
+type Platform = 'wordpress' | 'woocommerce'
+type Site = { id: string; name: string; url: string; platform: Platform; createdAt: string; updatedAt: string }
+type SiteForm = {
+  name: string; url: string; platform: Platform
+  username: string; password: string; consumerKey: string; consumerSecret: string
+}
+const emptyForm: SiteForm = {
+  name: '', url: 'https://', platform: 'woocommerce',
+  username: '', password: '', consumerKey: '', consumerSecret: ''
+}
 const navigation = [
   { key: 'dashboard', icon: LayoutDashboard },
   { key: 'products', icon: Package },
@@ -20,7 +30,22 @@ const navigation = [
 export default function App(): JSX.Element {
   const { t, i18n } = useTranslation()
   const [active, setActive] = useState('dashboard')
+  const [sites, setSites] = useState<Site[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState<SiteForm>(emptyForm)
+  const [testing, setTesting] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const isPersian = i18n.language === 'fa'
+
+  const loadSites = async (): Promise<void> => {
+    setLoading(true)
+    try { setSites(await window.siteApi.list()) }
+    catch { setNotice({ type: 'error', text: t('loadSitesError') }) }
+    finally { setLoading(false) }
+  }
+  useEffect(() => { void loadSites() }, [])
 
   const changeLanguage = async (): Promise<void> => {
     const next = isPersian ? 'en' : 'fa'
@@ -28,22 +53,63 @@ export default function App(): JSX.Element {
     document.documentElement.lang = next
     document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr'
   }
+  const credentials = (): SiteForm => form
+  const sitePayload = () => ({
+    name: form.name.trim(), url: form.url.trim(), platform: form.platform,
+    credentials: form.platform === 'woocommerce'
+      ? { consumerKey: form.consumerKey.trim(), consumerSecret: form.consumerSecret }
+      : { username: form.username.trim(), password: form.password }
+  })
+  const testConnection = async (): Promise<boolean> => {
+    setTesting(true); setNotice(null)
+    try {
+      await window.siteApi.testConnection(sitePayload())
+      setNotice({ type: 'success', text: t('connectionSuccess') })
+      return true
+    } catch (error) {
+      setNotice({ type: 'error', text: error instanceof Error ? error.message : t('connectionFailed') })
+      return false
+    } finally { setTesting(false) }
+  }
+  const saveSite = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault()
+    if (saving || testing) return
+    const connected = await testConnection()
+    if (!connected) return
+    setSaving(true)
+    try {
+      await window.siteApi.create(sitePayload())
+      setNotice({ type: 'success', text: t('siteSaved') })
+      setForm(emptyForm); setShowForm(false)
+      await loadSites()
+    } catch (error) {
+      setNotice({ type: 'error', text: error instanceof Error ? error.message : t('saveFailed') })
+    } finally { setSaving(false) }
+  }
+  const deleteSite = async (site: Site): Promise<void> => {
+    if (!window.confirm(t('confirmDelete', { name: site.name }))) return
+    try {
+      await window.siteApi.delete(site.id)
+      setSites(current => current.filter(item => item.id !== site.id))
+      setNotice({ type: 'success', text: t('siteDeleted') })
+    } catch (error) {
+      setNotice({ type: 'error', text: error instanceof Error ? error.message : t('deleteFailed') })
+    }
+  }
 
   return (
     <div className={isPersian ? 'app-shell rtl' : 'app-shell ltr'} dir={isPersian ? 'rtl' : 'ltr'}>
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark"><Globe2 size={22} /></div>
-          <div><strong>WP Publisher</strong><small>Desktop 0.1.0</small></div>
+          <div><strong>WP Publisher</strong><small>Desktop 0.1.0 · Beta</small></div>
         </div>
-        <nav>
-          {navigation.map(({ key, icon: Icon }) => (
-            <button key={key} className={active === key ? 'nav-item active' : 'nav-item'} onClick={() => setActive(key)}>
-              <Icon size={18} /><span>{t(key)}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-footer"><span className="status-dot" /> {t('offline')}</div>
+        <nav>{navigation.map(({ key, icon: Icon }) => (
+          <button key={key} className={active === key ? 'nav-item active' : 'nav-item'} onClick={() => { setActive(key); setNotice(null) }}>
+            <Icon size={18} /><span>{t(key)}</span>
+          </button>
+        ))}</nav>
+        <div className="sidebar-footer"><span className="status-dot online" /> {t('localReady')}</div>
       </aside>
 
       <main className="main-content">
@@ -54,48 +120,71 @@ export default function App(): JSX.Element {
           </button>
         </header>
 
-        {active === 'dashboard' ? (
-          <>
-            <section className="welcome-card">
-              <div>
-                <span className="eyebrow">WP PUBLISHER DESKTOP</span>
-                <h2>{t('welcome')}</h2>
-                <p>{t('welcomeDescription')}</p>
-              </div>
-              <div className="welcome-icon"><Package size={42} /></div>
-            </section>
+        {notice && <div className={`notice ${notice.type}`} role="status">
+          {notice.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+          <span>{notice.text}</span><button aria-label={t('close')} onClick={() => setNotice(null)}><X size={16} /></button>
+        </div>}
 
-            <section className="stats-grid">
-              <Stat icon={<Clock3 />} label={t('queuedJobs')} value="0" />
-              <Stat icon={<CheckCircle2 />} label={t('published')} value="0" />
-              <Stat icon={<Activity />} label={t('needsAttention')} value="0" />
-            </section>
-
-            <section className="content-grid">
-              <div className="panel">
-                <div className="panel-heading"><h3>{t('sites')}</h3><Globe2 size={19} /></div>
-                <div className="empty-state"><Globe2 size={30} /><strong>{t('connectSite')}</strong><p>{t('welcomeDescription')}</p></div>
-              </div>
-              <div className="panel">
-                <div className="panel-heading"><h3>{t('queue')}</h3><Clock3 size={19} /></div>
-                <div className="empty-state"><BookOpen size={30} /><strong>{t('queuedJobs')}: 0</strong><p>{t('welcomeDescription')}</p></div>
-              </div>
-            </section>
-
-            <section className="donation-panel">
-              <div className="donation-title"><Wallet size={20} /><strong>{t('donation')}</strong></div>
-              <p>{t('donationNetworkWarning')}</p>
-              <div className="wallet-address">
-                <code>{walletAddress}</code>
-                <button onClick={() => void navigator.clipboard.writeText(walletAddress)}>{isPersian ? 'کپی' : 'Copy'}</button>
-              </div>
-            </section>
-          </>
-        ) : (
-          <section className="panel placeholder-panel">
-            <div className="empty-state"><strong>{t(active)}</strong><p>{t('welcomeDescription')}</p></div>
+        {active === 'dashboard' && <>
+          <section className="welcome-card">
+            <div><span className="eyebrow">{t('desktopWorkspace')}</span><h2>{t('welcome')}</h2><p>{t('welcomeDescription')}</p></div>
+            <div className="welcome-icon"><Package size={42} /></div>
           </section>
-        )}
+          <section className="stats-grid">
+            <Stat icon={<Globe2 />} label={t('connectedSites')} value={String(sites.length)} />
+            <Stat icon={<Clock3 />} label={t('queuedJobs')} value="0" />
+            <Stat icon={<CheckCircle2 />} label={t('published')} value="0" />
+          </section>
+          <section className="panel dashboard-sites">
+            <div className="panel-heading"><div><h3>{t('yourSites')}</h3><p>{t('sitesDashboardHint')}</p></div><button className="primary-button compact" onClick={() => { setActive('sites'); setShowForm(true) }}><Plus size={16} />{t('addSite')}</button></div>
+            {loading ? <div className="loading-line"><RefreshCw size={17} className="spin" />{t('loading')}</div> :
+              sites.length === 0 ? <Empty icon={<Globe2 size={30} />} title={t('noSites')} description={t('noSitesHint')} /> :
+              <div className="site-list">{sites.slice(0, 4).map(site => <SiteRow key={site.id} site={site} t={t} onDelete={() => void deleteSite(site)} />)}</div>}
+          </section>
+          <DonationPanel t={t} />
+        </>}
+
+        {active === 'sites' && <section className="sites-page">
+          <div className="page-intro"><div><h2>{t('manageSites')}</h2><p>{t('manageSitesHint')}</p></div>
+            {!showForm && <button className="primary-button" onClick={() => { setForm(emptyForm); setShowForm(true); setNotice(null) }}><Plus size={18} />{t('addSite')}</button>}
+          </div>
+          {showForm && <section className="panel form-panel">
+            <div className="panel-heading"><div><h3>{t('newSite')}</h3><p>{t('credentialsStayLocal')}</p></div><button className="icon-button" onClick={() => { setShowForm(false); setNotice(null) }}><X size={18} /></button></div>
+            <form onSubmit={event => void saveSite(event)}>
+              <div className="form-grid">
+                <label>{t('siteName')}<input required maxLength={100} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder={t('siteNamePlaceholder')} /></label>
+                <label>{t('websiteAddress')}<input required type="url" value={form.url} onChange={e => setForm({ ...form, url: e.target.value })} placeholder="https://example.com" dir="ltr" /></label>
+                <label className="full-field">{t('platform')}
+                  <select value={form.platform} onChange={e => setForm({ ...form, platform: e.target.value as Platform })}>
+                    <option value="woocommerce">WooCommerce</option><option value="wordpress">WordPress</option>
+                  </select>
+                </label>
+                {form.platform === 'woocommerce' ? <>
+                  <label>{t('consumerKey')}<input required value={form.consumerKey} onChange={e => setForm({ ...form, consumerKey: e.target.value })} placeholder="ck_..." dir="ltr" autoComplete="off" /></label>
+                  <label>{t('consumerSecret')}<input required type="password" value={form.consumerSecret} onChange={e => setForm({ ...form, consumerSecret: e.target.value })} placeholder="cs_..." dir="ltr" autoComplete="new-password" /></label>
+                </> : <>
+                  <label>{t('wpUsername')}<input required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} autoComplete="username" /></label>
+                  <label>{t('applicationPassword')}<input required type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} autoComplete="new-password" /></label>
+                </>}
+              </div>
+              <div className="helper-note"><ShieldCheck size={17} /><span>{form.platform === 'woocommerce' ? t('wooCredentialHelp') : t('wpCredentialHelp')}</span></div>
+              <div className="form-actions">
+                <button type="button" className="secondary-button" disabled={testing || saving} onClick={() => void testConnection()}><Wifi size={17} />{testing ? t('testing') : t('testConnection')}</button>
+                <button type="submit" className="primary-button" disabled={testing || saving}>{saving ? t('saving') : t('testAndSave')}</button>
+              </div>
+            </form>
+          </section>}
+          <section className="panel">
+            <div className="panel-heading"><div><h3>{t('connectedSites')}</h3><p>{t('siteCount', { count: sites.length })}</p></div><button className="icon-button" onClick={() => void loadSites()} title={t('refresh')}><RefreshCw size={17} /></button></div>
+            {loading ? <div className="loading-line"><RefreshCw size={17} className="spin" />{t('loading')}</div> :
+              sites.length === 0 ? <Empty icon={<Globe2 size={32} />} title={t('noSites')} description={t('noSitesHint')} /> :
+              <div className="site-list">{sites.map(site => <SiteRow key={site.id} site={site} t={t} onDelete={() => void deleteSite(site)} />)}</div>}
+          </section>
+        </section>}
+
+        {!['dashboard', 'sites'].includes(active) && <section className="panel coming-soon">
+          <div className="empty-state"><div className="coming-icon"><BookOpen size={30} /></div><strong>{t('comingSoonTitle')}</strong><p>{t('comingSoonDescription')}</p></div>
+        </section>}
       </main>
     </div>
   )
@@ -103,4 +192,15 @@ export default function App(): JSX.Element {
 
 function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: string }): React.JSX.Element {
   return <div className="stat-card"><div className="stat-icon">{icon}</div><div><strong>{value}</strong><span>{label}</span></div></div>
+}
+function Empty({ icon, title, description }: { icon: ReactNode; title: string; description: string }): React.JSX.Element {
+  return <div className="empty-state">{icon}<strong>{title}</strong><p>{description}</p></div>
+}
+function SiteRow({ site, t, onDelete }: { site: Site; t: (key: string, options?: Record<string, unknown>) => string; onDelete: () => void }): React.JSX.Element {
+  return <div className="site-row"><div className="site-avatar"><Globe2 size={20} /></div><div className="site-meta"><strong>{site.name}</strong><span dir="ltr">{site.url}</span></div><span className="platform-tag">{site.platform === 'woocommerce' ? 'WooCommerce' : 'WordPress'}</span><button className="icon-button danger" title={t('deleteSite')} aria-label={t('deleteSite')} onClick={onDelete}><Trash2 size={17} /></button></div>
+}
+function DonationPanel({ t }: { t: (key: string) => string }): React.JSX.Element {
+  return <section className="donation-panel"><div className="donation-title"><Wallet size={20} /><strong>{t('donation')}</strong></div><p>{t('donationNetworkEthereum')}</p>
+    <div className="wallet-address"><code>{walletAddress}</code><button onClick={() => void navigator.clipboard.writeText(walletAddress)}>{t('copy')}</button></div>
+  </section>
 }
