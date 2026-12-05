@@ -86,23 +86,10 @@ export default function App(): JSX.Element {
       setNotice({ type: 'error', text: error instanceof Error ? error.message : t('credentialProfileSaveError') })
     }
   }
-  const testConnection = async (): Promise<boolean> => {
-    setTesting(true); setNotice(null)
-    try {
-      await window.siteApi.testConnection(sitePayload())
-      setNotice({ type: 'success', text: t('connectionSuccess') })
-      return true
-    } catch (error) {
-      setNotice({ type: 'error', text: error instanceof Error ? error.message : t('connectionFailed') })
-      return false
-    } finally { setTesting(false) }
-  }
   const saveSite = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (saving || testing) return
-    const connected = await testConnection()
-    if (!connected) return
-    setSaving(true)
+    setSaving(true); setTesting(true); setNotice(null)
     try {
       if (editingSiteId) await window.siteApi.update({ id: editingSiteId, ...sitePayload() })
       else await window.siteApi.create(sitePayload())
@@ -111,7 +98,7 @@ export default function App(): JSX.Element {
       await loadSites()
     } catch (error) {
       setNotice({ type: 'error', text: error instanceof Error ? error.message : t('saveFailed') })
-    } finally { setSaving(false) }
+    } finally { setSaving(false); setTesting(false) }
   }
   const editSite = async (site: Site): Promise<void> => {
     try {
