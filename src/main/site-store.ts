@@ -63,7 +63,7 @@ export function saveSite(input: unknown): SiteSummary {
     INSERT INTO sites (id, name, url, platform, credentials_encrypted, created_at, updated_at)
     VALUES (@id, @name, @url, @platform, @credentials, @now, @now)
   `).run({
-    id, name: parsed.name, url: parsed.url.replace(/\\/+$/, ''),
+    id, name: parsed.name, url: parsed.url.endsWith('/') ? parsed.url.slice(0, -1) : parsed.url,
     platform: parsed.platform, credentials: encrypted, now
   })
 
