@@ -5,18 +5,20 @@
 - [x] Bilingual GitHub landing page
 - [x] Technical specification
 - [x] Donation notice and network warning
-- [ ] Electron/React/TypeScript scaffold
-- [ ] CI and dependency policy
+- [x] Electron/React/TypeScript scaffold
+- [x] CI workflow and dependency policy
 
 ## Phase 1 — Desktop foundation
-- [ ] Electron main/preload/renderer separation
-- [ ] Persian/English localization and RTL/LTR
-- [ ] App shell, navigation and dashboard
-- [ ] SQLite and migration framework
-- [ ] Secure settings and credential storage
+- [x] Electron main/preload/renderer separation
+- [x] Persian/English localization and RTL/LTR shell
+- [x] App shell, navigation and dashboard shell
+- [x] SQLite database bootstrap and schema version table
+- [x] Encrypted site credential persistence (Windows DPAPI via Electron safeStorage)
+- [ ] Site management UI and edit flow
+- [ ] Backup and restore
 
 ## Phase 2 — WordPress connections
-- [ ] Site profile management
+- [ ] Site profile management completion
 - [ ] Connection test
 - [ ] WordPress/WooCommerce API clients
 - [ ] Per-site category and tag synchronization
@@ -38,7 +40,6 @@
 - [ ] Recovery and duplicate-prevention tests
 
 ## Phase 5 — Release
-- [ ] Backup and restore
 - [ ] Logs and diagnostics
 - [ ] Windows installer
 - [ ] Automated tests and CI build
