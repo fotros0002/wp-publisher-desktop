@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('siteApi', {
 contextBridge.exposeInMainWorld('productApi', {
   list: () => ipcRenderer.invoke('products:list'),
   create: (input: ProductInput) => ipcRenderer.invoke('products:create', input),
+  listCategories: (siteId: string): Promise<Array<{ id: number; name: string; parent: number; count: number }>> => ipcRenderer.invoke('products:list-categories', siteId),
   searchCategories: (siteId: string, query: string): Promise<Array<{ id: number; name: string; parent: number; count: number }>> =>
     ipcRenderer.invoke('products:search-categories', siteId, query),
   createCategory: (siteId: string, name: string, parent: number): Promise<{ id: number; name: string; parent: number; count: number }> =>
