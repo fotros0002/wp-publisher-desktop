@@ -23,12 +23,12 @@ const emptyForm: SiteForm = {
 }
 const navigation = [
   { key: 'dashboard', icon: LayoutDashboard },
-  { key: 'about', icon: BookOpen },
   { key: 'products', icon: Package },
   { key: 'articles', icon: FileText },
   { key: 'sites', icon: Globe2 },
   { key: 'queue', icon: Clock3 },
   { key: 'history', icon: Activity },
+  { key: 'about', icon: BookOpen },
   { key: 'settings', icon: Settings }
 ] as const
 
