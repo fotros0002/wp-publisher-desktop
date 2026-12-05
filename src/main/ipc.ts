@@ -16,6 +16,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('credentials:get', (_event, id: unknown) => getCredentialProfile(id))
   ipcMain.handle('credentials:delete', (_event, id: unknown) => removeCredentialProfile(id))
   ipcMain.handle('sites:create', async (_event, input: unknown) => {
+    await testSiteConnection(input)
     const site = saveSite(input)
     if (site.platform === 'woocommerce') {
       try { await syncWooProductCategories(site.id) } catch { /* Retry when the store is reachable. */ }
@@ -25,6 +26,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('sites:delete', (_event, id: unknown) => removeSite(z.string().uuid().parse(id)))
   ipcMain.handle('sites:get-credentials', (_event, id: unknown) => getSiteCredentials(id))
   ipcMain.handle('sites:update', async (_event, input: unknown) => {
+    await testSiteConnection(input)
     const site = updateSite(input)
     if (site.platform === 'woocommerce') {
       try { await syncWooProductCategories(site.id) } catch { /* Categories can be refreshed later. */ }
