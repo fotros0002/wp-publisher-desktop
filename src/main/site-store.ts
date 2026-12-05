@@ -116,6 +116,28 @@ export function saveSite(input: unknown): SiteSummary {
   return listSites().find(site => site.id === id)!
 }
 
+export function getSiteCredentials(idInput: unknown): SiteInput['credentials'] {
+  const id = z.string().uuid().parse(idInput)
+  const row = getDatabase().prepare('SELECT credentials_encrypted FROM sites WHERE id = ?').get(id) as { credentials_encrypted: string } | undefined
+  if (!row) throw new Error('Site not found.')
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure credential storage is unavailable on this device.')
+  return JSON.parse(safeStorage.decryptString(Buffer.from(row.credentials_encrypted, 'base64'))) as SiteInput['credentials']
+}
+
+export function updateSite(input: unknown): SiteSummary {
+  const value = z.object({ id: z.string().uuid(), ...siteInputSchema.shape }).strict().parse(input)
+  const encrypted = encryptCredentials(value.credentials)
+  const result = getDatabase().prepare(`
+    UPDATE sites SET name=@name, url=@url, platform=@platform, credentials_encrypted=@credentials, updated_at=@now
+    WHERE id=@id
+  `).run({
+    id: value.id, name: value.name, url: normalizeUrl(value.url), platform: value.platform,
+    credentials: encrypted, now: new Date().toISOString()
+  })
+  if (!result.changes) throw new Error('Site not found.')
+  return listSites().find(site => site.id === value.id)!
+}
+
 export function removeSite(id: unknown): { success: true } {
   const validId = z.string().uuid().parse(id)
   const result = getDatabase().prepare('DELETE FROM sites WHERE id = ?').run(validId)
