@@ -8,7 +8,7 @@ type JobRow = {
   id: string; product_id: string; site_id: string; status: string; attempts: number
   name: string; description: string; short_description: string; sku: string
   regular_price: string; sale_price: string; is_virtual: number; is_downloadable: number
-  category_ids_json: string; image_url: string; download_file_path: string; download_media_url: string; remote_product_id: string
+  category_ids_json: string; image_url: string; download_file_path: string; download_media_url: string; product_files_json: string; remote_product_id: string
   url: string; credentials_encrypted: string; next_attempt_at: string | null
 }
 
@@ -133,36 +133,56 @@ async function publishOne(row: JobRow): Promise<void> {
   }
 }
 
-async function resolveDownloadUrl(row: JobRow): Promise<{ name: string; file: string } | undefined> {
-  if (!row.is_downloadable) return undefined
-  if (row.download_media_url) return { name: basename(row.download_file_path || 'download.pdf'), file: row.download_media_url }
-  if (!row.download_file_path) throw new Error('Downloadable product has no local PDF file.')
+async function resolveProductFiles(row: JobRow): Promise<Array<{ name: string; file: string }>> {
+  const files = JSON.parse(row.product_files_json || '[]') as Array<{ id: string; fileName: string; localPath: string; mimeType: string; remoteUrl?: string }>
+  if (files.length === 0 && row.download_file_path) { const legacy = await resolveLegacyPdf(row); return legacy ? [legacy] : [] }
+  if (files.length === 0) return []
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure credential storage is unavailable.')
+  const auth = JSON.parse(safeStorage.decryptString(Buffer.from(row.credentials_encrypted, 'base64'))) as { username?: string; password?: string }
+  if (!auth.username || !auth.password) throw new Error('WordPress username and Application Password are required to upload product attachments.')
+  const updated = [...files]
+  const downloads: Array<{ name: string; file: string }> = []
+  for (let index = 0; index < updated.length; index += 1) {
+    const item = updated[index]; if (!item) continue
+    let remoteUrl = item.remoteUrl
+    if (!remoteUrl) {
+      const bytes = await readFile(item.localPath)
+      if (bytes.length > 100 * 1024 * 1024) throw new Error('Product attachment ' + item.fileName + ' exceeds the 100 MB limit.')
+      const safeName = basename(item.fileName).replace(/[^a-zA-Z0-9._-]/g, '-')
+      const response = await fetch(row.url + '/wp-json/wp/v2/media', { method: 'POST', headers: {
+        Authorization: 'Basic ' + Buffer.from(auth.username + ':' + auth.password.replace(/\\s+/g, ' ').trim()).toString('base64'),
+        'Content-Disposition': 'attachment; filename="' + safeName + '"', 'Content-Type': item.mimeType || 'application/octet-stream', Accept: 'application/json'
+      }, body: bytes, redirect: 'error', signal: AbortSignal.timeout(60000) })
+      if (!response.ok) throw new Error('WordPress attachment upload failed for ' + item.fileName + ' (HTTP ' + response.status + ').')
+      const media = await response.json() as { source_url?: string }
+      if (!media.source_url) throw new Error('WordPress did not return a URL for ' + item.fileName + '.')
+      remoteUrl = media.source_url; updated[index] = { ...item, remoteUrl }
+      getDatabase().prepare('UPDATE products SET product_files_json=?, updated_at=? WHERE id=?').run(JSON.stringify(updated), new Date().toISOString(), row.product_id)
+    }
+    downloads.push({ name: item.fileName, file: remoteUrl })
+  }
+  return downloads
+}
+
+async function resolveLegacyPdf(row: JobRow): Promise<{ name: string; file: string } | undefined> {
+  if (!row.download_file_path) return undefined
+  if (row.download_media_url) return { name: basename(row.download_file_path), file: row.download_media_url }
   const bytes = await readFile(row.download_file_path)
-  if (bytes.length > 100 * 1024 * 1024) throw new Error('Downloadable PDF exceeds the 100 MB limit.')
+  if (bytes.length > 100 * 1024 * 1024) throw new Error('Legacy downloadable file exceeds the 100 MB limit.')
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure credential storage is unavailable.')
   const auth = JSON.parse(safeStorage.decryptString(Buffer.from(row.credentials_encrypted, 'base64'))) as { username?: string; password?: string }
   if (!auth.username || !auth.password) throw new Error('WordPress username and Application Password are required to upload the downloadable file.')
   const fileName = basename(row.download_file_path).replace(/[^a-zA-Z0-9._-]/g, '-')
-  const uploaded = await fetch(`${row.url}/wp-json/wp/v2/media`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${Buffer.from(`${auth.username}:${auth.password.replace(/\s+/g, ' ').trim()}`).toString('base64')}`,
-      'Content-Disposition': `attachment; filename="${fileName}"`,
-      'Content-Type': 'application/pdf',
-      Accept: 'application/json'
-    },
-    body: bytes,
-    redirect: 'error',
-    signal: AbortSignal.timeout(60000)
-  })
-  if (!uploaded.ok) throw new Error(`WordPress PDF upload failed (HTTP ${uploaded.status}).`)
+  const uploaded = await fetch(row.url + '/wp-json/wp/v2/media', { method: 'POST', headers: {
+    Authorization: 'Basic ' + Buffer.from(auth.username + ':' + auth.password.replace(/\\s+/g, ' ').trim()).toString('base64'),
+    'Content-Disposition': 'attachment; filename="' + fileName + '"', 'Content-Type': 'application/pdf', Accept: 'application/json'
+  }, body: bytes, redirect: 'error', signal: AbortSignal.timeout(60000) })
+  if (!uploaded.ok) throw new Error('WordPress legacy PDF upload failed (HTTP ' + uploaded.status + ').')
   const media = await uploaded.json() as { source_url?: string }
   if (!media.source_url) throw new Error('WordPress did not return a downloadable media URL.')
-  getDatabase().prepare('UPDATE products SET download_media_url=?, updated_at=? WHERE id=?')
-    .run(media.source_url, new Date().toISOString(), row.product_id)
+  getDatabase().prepare('UPDATE products SET download_media_url=?, updated_at=? WHERE id=?').run(media.source_url, new Date().toISOString(), row.product_id)
   return { name: basename(row.download_file_path), file: media.source_url }
 }
-
 const localMediaPattern = /wp-local-media:\/\/([0-9a-f-]{36})/gi
 
 async function resolveLocalMedia(row: JobRow, localId: string): Promise<string> {
@@ -211,7 +231,7 @@ async function resolveHtmlMedia(row: JobRow, html: string): Promise<string> {
 async function productPayload(row: JobRow, sku: string): Promise<Record<string, unknown>> {
   let categoryIds: number[] = []
   try { categoryIds = JSON.parse(row.category_ids_json) as number[] } catch { /* use no categories */ }
-  const download = await resolveDownloadUrl(row)
+  const downloads = await resolveProductFiles(row)
   const description = await resolveHtmlMedia(row, row.description)
   const shortDescription = await resolveHtmlMedia(row, row.short_description)
   const imageUrl = row.image_url.startsWith('wp-local-media://')
@@ -229,8 +249,8 @@ async function productPayload(row: JobRow, sku: string): Promise<Record<string, 
     regular_price: row.regular_price,
     sale_price: row.sale_price,
     virtual: Boolean(row.is_virtual),
-    downloadable: Boolean(row.is_downloadable),
-    downloads: download ? [download] : [],
+    downloadable: Boolean(row.is_downloadable) || downloads.length > 0,
+    downloads,
     categories: categoryIds.map(id => ({ id })),
     images: imageUrl ? [{ src: imageUrl }] : [],
     meta_data: [{ key: '_wp_publisher_job_id', value: row.id }]
@@ -253,7 +273,7 @@ export async function processPublishingQueue(): Promise<void> {
     const rows = db.prepare(`
       SELECT j.id, j.product_id, j.site_id, j.status, j.attempts, j.remote_product_id, j.next_attempt_at,
         p.name, p.description, p.short_description, p.sku, p.regular_price, p.sale_price,
-        p.is_virtual, p.is_downloadable, p.category_ids_json, p.image_url, p.download_file_path, p.download_media_url,
+        p.is_virtual, p.is_downloadable, p.category_ids_json, p.image_url, p.download_file_path, p.download_media_url, p.product_files_json,
         s.url, s.credentials_encrypted
       FROM publishing_jobs j JOIN products p ON p.id = j.product_id
       JOIN sites s ON s.id = j.site_id
