@@ -47,7 +47,7 @@ export default function QueuePage(): JSX.Element {
       }
       await window.siteApi.update({ id: credentialJob.site_id, ...input })
       await window.queueApi.retry(credentialJob.id)
-      setCredentialJob(null)
+      setCredentialJob(null); setCredentials({ username: '', password: '', consumerKey: '', consumerSecret: '' })
       await refresh()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('credentialRepairFailed'))
@@ -71,7 +71,7 @@ export default function QueuePage(): JSX.Element {
     </section>
     {credentialJob && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !savingCredentials) setCredentialJob(null) }}>
       <section className="site-detail-modal credential-repair-modal" role="dialog" aria-modal="true" aria-labelledby="credential-repair-title">
-        <div className="panel-heading"><div><span className="eyebrow">{t('siteCredentialsRequired')}</span><h3 id="credential-repair-title">{credentialJob.site_name}</h3></div><button className="icon-button" disabled={savingCredentials} onClick={() => setCredentialJob(null)}><X size={18}/></button></div>
+        <div className="panel-heading"><div><span className="eyebrow">{t('siteCredentialsRequired')}</span><h3 id="credential-repair-title">{credentialJob.site_name}</h3></div><button className="icon-button" disabled={savingCredentials} onClick={() => { setCredentialJob(null); setCredentials({ username: '', password: '', consumerKey: '', consumerSecret: '' }) }}><X size={18}/></button></div>
         <div className="wizard-review-icon"><KeyRound size={26}/></div>
         <p className="credential-repair-intro">{t('credentialRepairHint')}</p>
         <form onSubmit={event => void saveCredentials(event)}>
@@ -84,7 +84,7 @@ export default function QueuePage(): JSX.Element {
             </>}
           </div>
           <div className="helper-note"><ShieldCheck size={17}/><span>{t('credentialRepairSecurity')}</span></div>
-          <div className="form-actions"><button type="button" className="secondary-button" disabled={savingCredentials} onClick={() => setCredentialJob(null)}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={savingCredentials}>{savingCredentials ? t('testing') : t('verifySaveAndResume')}</button></div>
+          <div className="form-actions"><button type="button" className="secondary-button" disabled={savingCredentials} onClick={() => { setCredentialJob(null); setCredentials({ username: '', password: '', consumerKey: '', consumerSecret: '' }) }}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={savingCredentials}>{savingCredentials ? t('testing') : t('verifySaveAndResume')}</button></div>
         </form>
       </section>
     </div>}
