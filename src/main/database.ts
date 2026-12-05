@@ -43,7 +43,7 @@ export function getDatabase(): Database.Database {
       is_virtual INTEGER NOT NULL DEFAULT 0,
       is_downloadable INTEGER NOT NULL DEFAULT 0,
       download_file_path TEXT NOT NULL DEFAULT '',
-      category_ids_json TEXT NOT NULL DEFAULT '',
+      category_ids_json TEXT NOT NULL DEFAULT '[]',
       status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'queued', 'published', 'needs_attention')),
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
