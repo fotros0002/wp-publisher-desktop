@@ -35,6 +35,21 @@ const commands: Command[] = [
 
 export default function RichTextEditor({ label, value, onChange, placeholder, onInsertImage }: Props): JSX.Element {
   const editorRef = useRef<HTMLDivElement>(null)
+  const pendingHtml = useRef<string | null>(null)
+  const debounceTimer = useRef<number | null>(null)
+
+  const flushChange = (): void => {
+    if (debounceTimer.current !== null) window.clearTimeout(debounceTimer.current)
+    debounceTimer.current = null
+    if (pendingHtml.current !== null) {
+      onChange(pendingHtml.current)
+      pendingHtml.current = null
+    }
+  }
+
+  useEffect(() => () => {
+    if (debounceTimer.current !== null) window.clearTimeout(debounceTimer.current)
+  }, [])
 
   useEffect(() => {
     const editor = editorRef.current
@@ -83,7 +98,12 @@ export default function RichTextEditor({ label, value, onChange, placeholder, on
       </div>
       <div ref={editorRef} className="wp-editor-content" contentEditable suppressContentEditableWarning
         role="textbox" aria-multiline="true" data-placeholder={placeholder}
-        onInput={event => onChange(event.currentTarget.innerHTML)} />
+        onInput={event => {
+          pendingHtml.current = event.currentTarget.innerHTML
+          if (debounceTimer.current !== null) window.clearTimeout(debounceTimer.current)
+          debounceTimer.current = window.setTimeout(flushChange, 350)
+        }}
+        onBlur={flushChange} />
       <div className="wp-editor-footer"><span>Visual editor</span><span>HTML content is saved with the product draft</span></div>
     </div>
   </div>
