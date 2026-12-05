@@ -287,7 +287,7 @@ export function saveCredentialProfile(input: unknown): CredentialProfileSummary 
   }).strict().parse(input)
   const id = randomUUID()
   const now = new Date().toISOString()
-  const credentials = encryptCredentials({ username: value.username, password: value.password })
+  const credentials = encryptCredentials({ username: value.username, password: value.password, consumerKey: '', consumerSecret: '' })
   getDatabase().prepare(`INSERT INTO credential_profiles (id, name, credentials_encrypted, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?)`).run(id, value.name, credentials, now, now)
   return listCredentialProfiles().find(profile => profile.id === id)!
