@@ -21,6 +21,21 @@ const initial: FormState = {
   downloadFilePath: '', downloadFileName: '', imageUrl: ''
 }
 
+function categoryDepth(category: Category, categories: Category[]): number {
+  const byId = new Map(categories.map(item => [item.id, item]))
+  let parentId = category.parent
+  let depth = 0
+  const visited = new Set<number>([category.id])
+  while (parentId > 0 && depth < 30 && !visited.has(parentId)) {
+    visited.add(parentId)
+    const parent = byId.get(parentId)
+    if (!parent) break
+    depth += 1
+    parentId = parent.parent
+  }
+  return depth
+}
+
 export default function ProductsPage(): JSX.Element {
   const { t } = useTranslation()
   const [sites, setSites] = useState<Site[]>([])
@@ -215,7 +230,7 @@ export default function ProductsPage(): JSX.Element {
                 placeholder={t('newCategoryName')} aria-label={t('newCategoryName')} />
               <select value={newCategoryParent} onChange={event => setNewCategoryParent(event.target.value)} aria-label={t('parentCategory')}>
                 <option value="0">{t('noParentCategory')}</option>
-                {allCategories.map(category => <option key={category.id} value={category.id}>{category.parent ? '↳ ' : ''}{category.name}</option>)}
+                {allCategories.map(category => <option key={category.id} value={category.id}>{'— '.repeat(categoryDepth(category, allCategories))}{category.name}</option>)}
               </select>
               <button type="button" className="secondary-button" disabled={!newCategoryName.trim() || creatingCategory}
                 onClick={() => void createCategory()}>{creatingCategory ? t('creatingCategory') : t('createCategory')}</button>
@@ -231,7 +246,7 @@ export default function ProductsPage(): JSX.Element {
                 const selected = selectedCategories.some(item => item.id === category.id)
                 return <button type="button" role="option" aria-selected={selected} key={category.id}
                   className={selected ? 'category-option selected' : 'category-option'} onClick={() => toggleCategory(category)}>
-                  <span>{category.name}</span><small>{category.count}</small>{selected && <span className="category-check">✓</span>}
+                  <span style={{ paddingInlineStart: categoryDepth(category, allCategories) * 14 }}>{category.name}</span><small>{category.count}</small>{selected && <span className="category-check">✓</span>}
                 </button>
               })}
             </div>}
