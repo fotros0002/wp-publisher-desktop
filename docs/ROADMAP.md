@@ -24,16 +24,19 @@
 - [ ] Stale-cache indicators
 
 ## Phase 3 — Product workflow
-- [ ] Simple product editor
-- [ ] Virtual/downloadable settings and PDF attachments
-- [ ] Local image and media manager
-- [ ] Draft persistence and preview
-- [ ] Destination-site and category selection
+- [x] Offline WooCommerce product draft editor
+- [x] Virtual/downloadable product flags
+- [x] Local PDF copy and persistence
+- [x] Destination WooCommerce site selection
+- [ ] Site-specific category and tag selection
+- [ ] Product images and gallery
+- [ ] Draft editing and preview
 
 ## Phase 4 — Reliable publishing
-- [ ] Durable FIFO queue
+- [x] SQLite publishing-job schema and local queue persistence
+- [ ] Queue management UI and worker
 - [ ] Media upload pipeline
-- [ ] Product publishing
+- [ ] WooCommerce product publishing
 - [ ] Retry/backoff and offline pause
 - [ ] Idempotency connector plugin
 - [ ] Recovery and duplicate-prevention tests
