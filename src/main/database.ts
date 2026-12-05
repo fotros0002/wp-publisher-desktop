@@ -53,6 +53,7 @@ export function getDatabase(): Database.Database {
       is_downloadable INTEGER NOT NULL DEFAULT 0,
       download_file_path TEXT NOT NULL DEFAULT '',
       category_ids_json TEXT NOT NULL DEFAULT '[]',
+      image_url TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'queued', 'published', 'needs_attention')),
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -89,6 +90,9 @@ export function getDatabase(): Database.Database {
   const productColumns = database.prepare('PRAGMA table_info(products)').all() as Array<{ name: string }>
   if (!productColumns.some(column => column.name === 'category_ids_json')) {
     database.exec("ALTER TABLE products ADD COLUMN category_ids_json TEXT NOT NULL DEFAULT '[]'")
+  }
+  if (!productColumns.some(column => column.name === 'image_url')) {
+    database.exec("ALTER TABLE products ADD COLUMN image_url TEXT NOT NULL DEFAULT ''")
   }
 
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(1)
