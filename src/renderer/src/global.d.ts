@@ -19,6 +19,8 @@ declare global {
         id: string; name: string; url: string
         platform: 'wordpress' | 'woocommerce'; createdAt: string; updatedAt: string
       }>
+      getCredentials: (id: string) => Promise<{ username: string; password: string; consumerKey?: string; consumerSecret?: string }>
+      update: (input: { id: string; name: string; url: string; platform: 'wordpress' | 'woocommerce'; credentials: { username: string; password: string; consumerKey?: string; consumerSecret?: string } }) => Promise<{ id: string; name: string; url: string; platform: 'wordpress' | 'woocommerce'; createdAt: string; updatedAt: string }>
       delete: (id: string) => Promise<{ success: true }>
       testConnection: (input: {
         name: string; url: string; platform: 'wordpress' | 'woocommerce'
