@@ -12,7 +12,7 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit",
-    "dist:win": "electron-vite build && electron-builder --win nsis",
+    "dist:win": "electron-vite build && electron-builder --win nsis --publish never",
     "postinstall": "electron-rebuild -f -w better-sqlite3",
     "test:unit": "node --test"
   },
