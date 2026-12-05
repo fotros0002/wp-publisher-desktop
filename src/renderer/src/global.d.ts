@@ -35,6 +35,10 @@ declare global {
       queue: (id: string) => Promise<{ success: true }>
     }
     queueApi: { list: () => Promise<Array<{ id: string; status: string; attempts: number; last_error: string; created_at: string; product_name: string; site_name: string }>> }
-    mediaApi: { selectPdf: () => Promise<{ fileName: string; localPath: string; size: number } | null> }
+    mediaApi: {
+      selectPdf: () => Promise<{ fileName: string; localPath: string; size: number } | null>
+      selectImage: () => Promise<{ fileName: string; mimeType: string; base64: string; size: number } | null>
+      uploadImage: (siteId: string, fileName: string, base64: string) => Promise<{ id: number; url: string }>
+    }
   }
 }
