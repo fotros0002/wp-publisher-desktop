@@ -40,4 +40,8 @@ contextBridge.exposeInMainWorld('productApi', {
   queue: (id: string) => ipcRenderer.invoke('products:queue', id)
 })
 contextBridge.exposeInMainWorld('queueApi', { list: () => ipcRenderer.invoke('queue:list') })
-contextBridge.exposeInMainWorld('mediaApi', { selectPdf: () => ipcRenderer.invoke('media:select-pdf') })
+contextBridge.exposeInMainWorld('mediaApi', {
+  selectPdf: () => ipcRenderer.invoke('media:select-pdf'),
+  selectImage: () => ipcRenderer.invoke('media:select-image'),
+  uploadImage: (siteId: string, fileName: string, base64: string) => ipcRenderer.invoke('media:upload-image', siteId, fileName, base64)
+})
