@@ -260,3 +260,42 @@ export async function searchWooProductCategories(siteIdInput: unknown, queryInpu
     throw error
   }
 }
+
+
+export type CredentialProfileSummary = { id: string; name: string; createdAt: string; updatedAt: string }
+
+export function listCredentialProfiles(): CredentialProfileSummary[] {
+  return (getDatabase().prepare('SELECT id, name, created_at, updated_at FROM credential_profiles ORDER BY updated_at DESC')
+    .all() as Array<Record<string, unknown>>).map(row => ({
+      id: String(row.id), name: String(row.name), createdAt: String(row.created_at), updatedAt: String(row.updated_at)
+    }))
+}
+
+export function saveCredentialProfile(input: unknown): CredentialProfileSummary {
+  const value = z.object({
+    name: z.string().trim().min(1).max(80),
+    username: z.string().trim().min(1).max(200),
+    password: z.string().min(1).max(2000)
+  }).strict().parse(input)
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  const credentials = encryptCredentials({ username: value.username, password: value.password })
+  getDatabase().prepare(`INSERT INTO credential_profiles (id, name, credentials_encrypted, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?)`).run(id, value.name, credentials, now, now)
+  return listCredentialProfiles().find(profile => profile.id === id)!
+}
+
+export function getCredentialProfile(idInput: unknown): { username: string; password: string } {
+  const id = z.string().uuid().parse(idInput)
+  const row = getDatabase().prepare('SELECT credentials_encrypted FROM credential_profiles WHERE id = ?').get(id) as { credentials_encrypted: string } | undefined
+  if (!row) throw new Error('Credential profile not found.')
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure credential storage is unavailable on this device.')
+  return JSON.parse(safeStorage.decryptString(Buffer.from(row.credentials_encrypted, 'base64'))) as { username: string; password: string }
+}
+
+export function removeCredentialProfile(idInput: unknown): { success: true } {
+  const id = z.string().uuid().parse(idInput)
+  const result = getDatabase().prepare('DELETE FROM credential_profiles WHERE id = ?').run(id)
+  if (result.changes === 0) throw new Error('Credential profile not found.')
+  return { success: true }
+}
