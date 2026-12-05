@@ -71,3 +71,14 @@ Issues and pull requests are welcome. Never include real website credentials, AP
 ## License
 
 A license has not been selected yet. Until a license is added, all rights are reserved by the copyright holder; public visibility does not automatically grant permission to reuse the code.
+
+
+## Offline publishing and health monitoring
+
+WooCommerce product drafts are stored in the local SQLite database. When a draft is added to the publishing queue, the Electron main process processes it independently of the renderer window. The queue is recovered after application restart, pauses while the device is offline, and resumes automatically when connectivity returns. Temporary server failures use exponential retry delays. A stable job marker and deterministic fallback SKU are used to reconcile ambiguous create requests before another create attempt.
+
+The dashboard samples device connectivity and each store API independently. Availability percentages are calculated from stored health samples; newly connected stores show an insufficient-data state until enough observations have been collected. The queue view shows job state, attempts, and errors, and allows manual retry where appropriate.
+
+Products can be edited locally. Editing a published product reuses its saved WooCommerce product ID and queues an update rather than creating a second product. A product cannot be edited while its publishing request is actively in flight.
+
+**Validation:** Windows CI runs TypeScript type checking and an application build only. It does not create an installer. A successful CI build is not a substitute for end-to-end testing against a WooCommerce staging store, especially for interrupted requests, SKU conflicts, media permissions, and offline/reconnect scenarios.
