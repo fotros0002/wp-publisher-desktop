@@ -3,6 +3,11 @@ export {}
 declare global {
   interface Window {
     appInfo: { platform: string; version: string }
+    backupApi: {
+      export: (input: { siteIds: string[]; includeProfiles: boolean; password: string }) => Promise<{ canceled: boolean; path?: string; sites: number; profiles: number }>
+      import: (input: { password: string; conflict: 'skip' | 'replace' }) => Promise<{ canceled: boolean; importedSites: number; skippedSites: number; importedProfiles: number; skippedProfiles: number }>
+    }
+    appEvents: { onEvent: (callback: (event: { id: string; type: 'success' | 'warning' | 'error' | 'info'; title: string; message: string; createdAt: string }) => void) => () => void }
     siteApi: {
       listCredentialProfiles: () => Promise<Array<{ id: string; name: string; createdAt: string; updatedAt: string }>>
       saveCredentialProfile: (input: { name: string; username: string; password: string }) => Promise<{ id: string; name: string; createdAt: string; updatedAt: string }>

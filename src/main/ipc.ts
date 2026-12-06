@@ -4,6 +4,7 @@ import { listSites, removeSite, saveSite, updateSite, getSiteCredentials, search
 import { deleteProduct, listProducts, listPublishingQueue, queueProduct, saveProduct } from './product-store'
 import { selectAndStoreProductFiles, selectImage, uploadWordPressImage, storeWebpImage } from './media-store'
 import { checkStoreHealth, getHealthOverview, processPublishingQueue } from './publishing-engine'
+import { exportAccountBackup, importAccountBackup } from './backup-store'
 
 let registered = false
 
@@ -11,6 +12,8 @@ export function registerIpcHandlers(): void {
   if (registered) return
   registered = true
   ipcMain.handle('sites:list', () => listSites())
+  ipcMain.handle('backup:export', (_event, input: unknown) => exportAccountBackup(input))
+  ipcMain.handle('backup:import', (_event, input: unknown) => importAccountBackup(input))
   ipcMain.handle('credentials:list', () => listCredentialProfiles())
   ipcMain.handle('credentials:save', (_event, input: unknown) => saveCredentialProfile(input))
   ipcMain.handle('credentials:get', (_event, id: unknown) => getCredentialProfile(id))

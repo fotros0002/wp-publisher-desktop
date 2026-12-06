@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { AppEvent } from '../main/notifications'
 
 type SiteSummary = {
   id: string; name: string; url: string
@@ -16,6 +17,17 @@ type ProductInput = {
 }
 
 contextBridge.exposeInMainWorld('appInfo', { platform: process.platform, version: '0.1.0' })
+contextBridge.exposeInMainWorld('backupApi', {
+  export: (input: { siteIds: string[]; includeProfiles: boolean; password: string }) => ipcRenderer.invoke('backup:export', input),
+  import: (input: { password: string; conflict: 'skip' | 'replace' }) => ipcRenderer.invoke('backup:import', input)
+})
+contextBridge.exposeInMainWorld('appEvents', {
+  onEvent: (callback: (event: AppEvent) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: AppEvent): void => callback(payload)
+    ipcRenderer.on('app:event', listener)
+    return () => ipcRenderer.removeListener('app:event', listener)
+  }
+})
 contextBridge.exposeInMainWorld('siteApi', {
   list: (): Promise<SiteSummary[]> => ipcRenderer.invoke('sites:list'),
   listCredentialProfiles: () => ipcRenderer.invoke('credentials:list'),
