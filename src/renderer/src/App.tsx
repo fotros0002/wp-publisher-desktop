@@ -7,7 +7,7 @@ import AboutPage from './AboutPage'
 import {
   Activity, BookOpen, Check, CheckCircle2, Clock3, Copy, FileText, Globe2, Languages,
   LayoutDashboard, Package, Plus, Settings, Trash2, Wallet, X, ShieldCheck,
-  Wifi, AlertCircle, RefreshCw, Eye, Pencil, ChevronLeft, ChevronRight, LockKeyhole, ExternalLink
+  Wifi, AlertCircle, RefreshCw, Eye, Pencil, ChevronLeft, ChevronRight, LockKeyhole, ExternalLink, Download, Upload, Bell
 } from 'lucide-react'
 
 const walletAddress = '0x3a7064e1a71Dbe25A94186F5FaD3CeD8Ab9Ca7B1'
@@ -48,6 +48,8 @@ export default function App(): JSX.Element {
   const [testing, setTesting] = useState(false)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [appEvents, setAppEvents] = useState<Array<{ id: string; type: string; title: string; message: string; createdAt: string }>>([])
+  const [showNotifications, setShowNotifications] = useState(false)
   const isPersian = i18n.language === 'fa'
 
   const loadSites = async (): Promise<void> => {
@@ -57,7 +59,22 @@ export default function App(): JSX.Element {
     finally { setLoading(false) }
   }
   useEffect(() => { void loadSites(); void window.siteApi.listCredentialProfiles().then(setCredentialProfiles).catch(() => undefined) }, [])
+  useEffect(() => window.appEvents.onEvent(event => { setAppEvents(current => [event, ...current].slice(0, 30)); setNotice({ type: event.type === 'error' ? 'error' : 'success', text: event.title + ': ' + event.message }) }), [])
 
+  const exportBackup = async (siteIds: string[], includeProfiles: boolean): Promise<void> => {
+    const password = window.prompt(isPersian ? 'برای فایل پشتیبان یک رمز حداقل ۱۰ کاراکتری تعیین کنید:' : 'Set a password of at least 10 characters for this backup:')
+    if (!password) return
+    if (password.length < 10) { setNotice({ type: 'error', text: isPersian ? 'رمز فایل پشتیبان باید حداقل ۱۰ کاراکتر باشد.' : 'Backup password must contain at least 10 characters.' }); return }
+    try { const result = await window.backupApi.export({ siteIds, includeProfiles, password }); if (!result.canceled) setNotice({ type: 'success', text: isPersian ? 'پشتیبان رمزگذاری‌شده با ' + result.sites + ' سایت و ' + result.profiles + ' پروفایل ذخیره شد.' : 'Encrypted backup saved: ' + result.sites + ' sites and ' + result.profiles + ' profiles.' }) }
+    catch (error) { setNotice({ type: 'error', text: error instanceof Error ? error.message : (isPersian ? 'خروجی گرفتن ناموفق بود.' : 'Backup export failed.') }) }
+  }
+  const importBackup = async (): Promise<void> => {
+    const password = window.prompt(isPersian ? 'رمز فایل پشتیبان را وارد کنید:' : 'Enter the backup password:')
+    if (!password) return
+    const conflict = window.confirm(isPersian ? 'اگر سایت یا پروفایل هم‌نام وجود داشت، جایگزین شود؟ (لغو = رد موارد تکراری)' : 'Replace existing sites/profiles with matching URLs or names? (Cancel = skip duplicates)') ? 'replace' : 'skip'
+    try { const result = await window.backupApi.import({ password, conflict }); if (result.canceled) return; await loadSites(); setCredentialProfiles(await window.siteApi.listCredentialProfiles()); setNotice({ type: 'success', text: isPersian ? 'ورود اطلاعات کامل شد؛ سایت: ' + result.importedSites + '، پروفایل: ' + result.importedProfiles + '، موارد ردشده: ' + (result.skippedSites + result.skippedProfiles) : 'Import complete: ' + result.importedSites + ' sites, ' + result.importedProfiles + ' profiles; skipped ' + (result.skippedSites + result.skippedProfiles) + ' duplicates.' }) }
+    catch (error) { setNotice({ type: 'error', text: error instanceof Error ? error.message : (isPersian ? 'وارد کردن پشتیبان ناموفق بود.' : 'Backup import failed.') }) }
+  }
   const changeLanguage = async (): Promise<void> => {
     const next = isPersian ? 'en' : 'fa'
     await i18n.changeLanguage(next)
@@ -151,11 +168,10 @@ export default function App(): JSX.Element {
       <main className="main-content">
         <header className="topbar">
           <div><span className="eyebrow">{t('appName')}</span><h1>{t(active)}</h1></div>
-          <button className="language-button" onClick={() => void changeLanguage()}>
-            <Languages size={17} /> {isPersian ? 'English' : 'فارسی'}
-          </button>
+          <div className="topbar-actions"><button className="icon-button notification-button" onClick={() => setShowNotifications(value => !value)} title={isPersian ? 'اعلان‌ها' : 'Notifications'}><Bell size={17}/>{appEvents.length > 0 && <span className="notification-count">{appEvents.length}</span>}</button><button className="language-button" onClick={() => void changeLanguage()}><Languages size={17} /> {isPersian ? 'English' : 'فارسی'}</button></div>
         </header>
 
+        {showNotifications && <section className="notification-panel"><div className="panel-heading"><strong>{isPersian ? 'اعلان‌های اخیر' : 'Recent notifications'}</strong><button className="icon-button" onClick={() => setShowNotifications(false)}><X size={15}/></button></div>{appEvents.length === 0 ? <p>{isPersian ? 'هنوز اعلانی ثبت نشده است.' : 'No notifications yet.'}</p> : appEvents.slice(0, 8).map(event => <article className="notification-item" key={event.id}><strong>{event.title}</strong><span>{event.message}</span><small>{new Date(event.createdAt).toLocaleString()}</small></article>)}</section>}
         {notice && <div className={`notice ${notice.type}`} role="status">
           {notice.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
           <span>{notice.text}</span><button aria-label={t('close')} onClick={() => setNotice(null)}><X size={16} /></button>
@@ -171,14 +187,13 @@ export default function App(): JSX.Element {
             <div className="panel-heading"><div><h3>{t('yourSites')}</h3><p>{t('sitesDashboardHint')}</p></div><button className="primary-button compact" onClick={() => { setActive('sites'); setEditingSiteId(null); setWizardStep(0); setForm(emptyForm); setShowForm(true) }}><Plus size={16} />{t('addSite')}</button></div>
             {loading ? <div className="loading-line"><RefreshCw size={17} className="spin" />{t('loading')}</div> :
               sites.length === 0 ? <Empty icon={<Globe2 size={30} />} title={t('noSites')} description={t('noSitesHint')} /> :
-              <div className="site-list">{sites.slice(0, 4).map(site => <SiteRow key={site.id} site={site} t={t} onDelete={() => void deleteSite(site)} onView={() => setSelectedSite(site)} onEdit={() => void editSite(site)} />)}</div>}
+              <div className="site-list">{sites.slice(0, 4).map(site => <SiteRow key={site.id} site={site} t={t} onDelete={() => void deleteSite(site)} onView={() => setSelectedSite(site)} onEdit={() => void editSite(site)} onExport={() => void exportBackup([site.id], false)} />)}</div>}
           </section>
           <DonationPanel t={t} isPersian={isPersian} />
         </>}
 
         {active === 'sites' && <section className="sites-page">
-          <div className="page-intro"><div><h2>{t('manageSites')}</h2><p>{t('manageSitesHint')}</p></div>
-            {!showForm && <button className="primary-button" onClick={() => { setForm(emptyForm); setEditingSiteId(null); setWizardStep(0); setShowForm(true); setNotice(null) }}><Plus size={18} />{t('addSite')}</button>}
+          <div className="page-intro"><div><h2>{t('manageSites')}</h2><p>{t('manageSitesHint')}</p></div><div className="site-tools">{!showForm && <button className="secondary-button" onClick={() => void importBackup()}><Upload size={16}/>{isPersian ? 'وارد کردن' : 'Import'}</button>}{!showForm && <button className="secondary-button" onClick={() => void exportBackup(sites.map(site => site.id), true)} disabled={sites.length === 0 && credentialProfiles.length === 0}><Download size={16}/>{isPersian ? 'خروجی همه' : 'Export all'}</button>}{!showForm && <button className="primary-button" onClick={() => { setForm(emptyForm); setEditingSiteId(null); setWizardStep(0); setShowForm(true); setNotice(null) }}><Plus size={18} />{t('addSite')}</button>}</div>
           </div>
           {showForm && <section className="panel form-panel site-wizard">
             <div className="panel-heading"><div><span className="eyebrow">{t('siteWizard')}</span><h3>{editingSiteId ? t('editSite') : t('newSite')}</h3><p>{t('credentialsStayLocal')}</p></div><button className="icon-button" onClick={() => { setShowForm(false); setEditingSiteId(null); setWizardStep(0); setForm(emptyForm); setNotice(null) }}><X size={18} /></button></div>
@@ -264,8 +279,8 @@ function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: s
 function Empty({ icon, title, description }: { icon: ReactNode; title: string; description: string }): React.JSX.Element {
   return <div className="empty-state">{icon}<strong>{title}</strong><p>{description}</p></div>
 }
-function SiteRow({ site, t, onDelete, onView, onEdit }: { site: Site; t: (key: string, options?: Record<string, unknown>) => string; onDelete: () => void; onView: () => void; onEdit: () => void }): React.JSX.Element {
-  return <div className="site-row"><div className="site-avatar"><Globe2 size={20} /></div><div className="site-meta"><strong>{site.name}</strong><span dir="ltr">{site.url}</span></div><span className="platform-tag">{site.platform === 'woocommerce' ? 'WooCommerce' : 'WordPress'}</span><div className="site-row-actions"><button className="icon-button" title={t('viewDetails')} aria-label={t('viewDetails')} onClick={onView}><Eye size={17}/></button><button className="icon-button" title={t('editSite')} aria-label={t('editSite')} onClick={onEdit}><Pencil size={17}/></button><button className="icon-button danger" title={t('deleteSite')} aria-label={t('deleteSite')} onClick={onDelete}><Trash2 size={17} /></button></div></div>
+function SiteRow({ site, t, onDelete, onView, onEdit, onExport }: { site: Site; t: (key: string, options?: Record<string, unknown>) => string; onDelete: () => void; onView: () => void; onEdit: () => void; onExport: () => void }): React.JSX.Element {
+  return <div className="site-row"><div className="site-avatar"><Globe2 size={20} /></div><div className="site-meta"><strong>{site.name}</strong><span dir="ltr">{site.url}</span></div><span className="platform-tag">{site.platform === 'woocommerce' ? 'WooCommerce' : 'WordPress'}</span><div className="site-row-actions"><button className="icon-button" title={t('viewDetails')} aria-label={t('viewDetails')} onClick={onView}><Eye size={17}/></button><button className="icon-button" title={t('editSite')} aria-label={t('editSite')} onClick={onEdit}><Pencil size={17}/></button><button className="icon-button" title={isPersian ? 'خروجی گرفتن' : 'Export site'} aria-label={isPersian ? 'خروجی گرفتن' : 'Export site'} onClick={onExport}><Download size={17}/></button><button className="icon-button danger" title={t('deleteSite')} aria-label={t('deleteSite')} onClick={onDelete}><Trash2 size={17} /></button></div></div>
 }
 function DonationPanel({ t, isPersian }: { t: (key: string) => string; isPersian: boolean }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
