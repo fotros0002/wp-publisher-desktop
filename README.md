@@ -78,7 +78,8 @@ npm.cmd run dev
 - **Safe product updates:** Reuse the remote product ID when editing a published product instead of creating a duplicate.
 - **Health monitoring:** Separate device connectivity and per-store API checks with recorded sample history.
 - **Credential protection:** Site credentials are protected using Electron safeStorage.
-- **Bilingual interface:** Persian RTL and English LTR.\n- **Standalone Android app:** Site profiles and drafts stored on the phone, offline draft access, and direct WordPress/WooCommerce REST API access without the desktop app.
+- **Bilingual interface:** Persian RTL and English LTR.
+- **Standalone Android app:** Site profiles and drafts stored on the phone, offline draft access, and direct WordPress/WooCommerce REST API access without the desktop app.
 
 ### Get started
 
@@ -118,7 +119,8 @@ Please use Ethereum Mainnet exactly. Do not send funds over another network. Ful
 | Windows 10/11 (x64) | [NSIS installer](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-Windows-x64-Setup.exe) |
 | macOS (Intel x64) | [DMG](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-macOS-x64.dmg) · [ZIP](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-macOS-x64.zip) |
 | macOS (Apple Silicon arm64) | [DMG](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-macOS-arm64.dmg) · [ZIP](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-macOS-arm64.zip) |
-| Android (ARM/ARM64 devices) | [APK installer](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Android-v0.1.3.apk) (standalone; debug-signed for direct installation) |\n| Linux (x64) | [AppImage](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-linux-x64.AppImage) · [Debian/Ubuntu DEB](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-linux-x64.deb) |
+| Android (ARM/ARM64 devices) | [APK installer](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Android-v0.1.3.apk) (standalone; debug-signed for direct installation) |
+| Linux (x64) | [AppImage](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-linux-x64.AppImage) · [Debian/Ubuntu DEB](https://github.com/fotros0002/wp-publisher-desktop/releases/latest/download/WP-Publisher-Desktop-linux-x64.deb) |
 
 All downloads are attached to the [latest release](https://github.com/fotros0002/wp-publisher-desktop/releases/latest).
 
