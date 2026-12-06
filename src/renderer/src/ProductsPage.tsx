@@ -8,18 +8,18 @@ type Product = {
   id: string; siteId: string; siteName: string; name: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
   downloadFilePath: string; productFiles: Array<{ id: string; fileName: string; localPath: string; size: number; mimeType: string; remoteUrl?: string }>; status: string; description: string; shortDescription: string
-  imageUrl: string; categoryIds: number[]
+  imageUrl: string; categoryIds: number[]; productTags: string; seoTitle: string; seoDescription: string; focusKeyword: string; productSlug: string; seoPlugin: 'both' | 'yoast' | 'rank_math' | 'none'
 }
 type Category = { id: number; name: string; parent: number; count: number }
 type FormState = {
   siteId: string; name: string; description: string; shortDescription: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
-  downloadFilePath: string; downloadFileName: string; imageUrl: string
+  downloadFilePath: string; downloadFileName: string; imageUrl: string; productTags: string; seoTitle: string; seoDescription: string; focusKeyword: string; productSlug: string; seoPlugin: 'both' | 'yoast' | 'rank_math' | 'none'
 }
 const initial: FormState = {
   siteId: '', name: '', description: '', shortDescription: '', sku: '',
   regularPrice: '', salePrice: '', isVirtual: false, isDownloadable: false,
-  downloadFilePath: '', downloadFileName: '', imageUrl: ''
+  downloadFilePath: '', downloadFileName: '', imageUrl: '', productTags: '', seoTitle: '', seoDescription: '', focusKeyword: '', productSlug: '', seoPlugin: 'both'
 }
 
 function formatBytes(bytes: number): string {
@@ -28,12 +28,13 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-export default function ProductsPage(): JSX.Element {
-  const { t } = useTranslation()
+export default function ProductsPage({ initialSiteId }: { initialSiteId?: string }): JSX.Element {
+  const { t, i18n } = useTranslation()
   const [sites, setSites] = useState<Site[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [form, setForm] = useState<FormState>(initial)
   const [creating, setCreating] = useState(false)
+  const [activeTab, setActiveTab] = useState<'details' | 'content' | 'seo'>('details')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [viewing, setViewing] = useState<Product | null>(null)
   const [saving, setSaving] = useState(false)
@@ -59,6 +60,21 @@ export default function ProductsPage(): JSX.Element {
   const [credentialRepairError, setCredentialRepairError] = useState('')
   const [credentialRepairBusy, setCredentialRepairBusy] = useState(false)
   const [credentialValues, setCredentialValues] = useState({ username: '', password: '', consumerKey: '', consumerSecret: '' })
+  const seoChecks = useMemo(() => {
+    const plain = (form.name + ' ' + form.shortDescription + ' ' + form.description).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().toLocaleLowerCase()
+    const keyword = form.focusKeyword.trim().toLocaleLowerCase()
+    return [
+      { label: t('seoCheckName'), ok: form.name.trim().length >= 3 },
+      { label: t('seoCheckTitle'), ok: form.seoTitle.length >= 30 && form.seoTitle.length <= 60 },
+      { label: t('seoCheckDescription'), ok: form.seoDescription.length >= 120 && form.seoDescription.length <= 160 },
+      { label: t('seoCheckKeyword'), ok: Boolean(keyword) },
+      { label: t('seoCheckKeywordTitle'), ok: Boolean(keyword) && form.seoTitle.toLocaleLowerCase().includes(keyword) },
+      { label: t('seoCheckKeywordContent'), ok: Boolean(keyword) && plain.includes(keyword) },
+      { label: t('seoCheckSlug'), ok: Boolean(form.productSlug.trim()) },
+      { label: t('seoCheckShort'), ok: form.shortDescription.replace(/<[^>]*>/g, '').trim().length >= 40 }
+    ]
+  }, [form.name, form.shortDescription, form.description, form.focusKeyword, form.seoTitle, form.seoDescription, form.productSlug, i18n.language])
+
   const categoryDepths = useMemo(() => {
     const byId = new Map(allCategories.map(item => [item.id, item]))
     const depths = new Map<number, number>()
@@ -89,6 +105,15 @@ export default function ProductsPage(): JSX.Element {
     finally { setLoading(false) }
   }
   useEffect(() => { void refresh() }, [])
+  useEffect(() => {
+    if (!initialSiteId || !sites.some(site => site.id === initialSiteId)) return
+    setForm(current => ({ ...current, siteId: initialSiteId }))
+    setEditingId(null)
+    setCreating(true)
+    setActiveTab('details')
+    setError('')
+    setSuccess('')
+  }, [initialSiteId, sites])
   useEffect(() => () => { if (imagePreviewSrc.startsWith('blob:')) URL.revokeObjectURL(imagePreviewSrc) }, [imagePreviewSrc])
 
   useEffect(() => {
@@ -253,6 +278,7 @@ export default function ProductsPage(): JSX.Element {
   const save = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (saving) return
+    if (!form.name.trim()) { setActiveTab('details'); setError(t('productNameRequired')); return }
     setSaving(true); setError(''); setSuccess('')
     try {
       await window.productApi.create({
@@ -262,7 +288,9 @@ export default function ProductsPage(): JSX.Element {
         regularPrice: form.regularPrice, salePrice: form.salePrice,
         isVirtual: form.isVirtual, isDownloadable: form.isDownloadable,
         downloadFilePath: '', productFiles,
-        categoryIds: selectedCategories.map(category => category.id), imageUrl: form.imageUrl
+        categoryIds: selectedCategories.map(category => category.id), imageUrl: form.imageUrl,
+        productTags: form.productTags, seoPlugin: form.seoPlugin,
+        seoTitle: form.seoTitle, seoDescription: form.seoDescription, focusKeyword: form.focusKeyword, productSlug: form.productSlug
       })
       setSuccess(t(editingId ? 'productUpdated' : 'draftSaved')); setForm({ ...initial, siteId: sites[0]?.id || '' })
       setSelectedCategories([]); setProductFiles([]); setCategoryQuery(''); setEditingId(null); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('')
@@ -272,6 +300,7 @@ export default function ProductsPage(): JSX.Element {
   }
 
   const edit = async (product: Product): Promise<void> => {
+    setActiveTab('details')
     setError(''); setSuccess(''); setViewing(null); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('')
     setEditingId(product.id)
     setProductFiles(product.productFiles?.length ? product.productFiles : (product.downloadFilePath ? [{ id: crypto.randomUUID(), fileName: product.downloadFilePath.split(/[\\/]/).pop() || 'download.pdf', localPath: product.downloadFilePath, size: 0, mimeType: 'application/pdf' }] : []))
@@ -280,7 +309,8 @@ export default function ProductsPage(): JSX.Element {
       shortDescription: product.shortDescription || '', sku: product.sku || '',
       regularPrice: product.regularPrice || '', salePrice: product.salePrice || '',
       isVirtual: Boolean(product.isVirtual), isDownloadable: Boolean(product.isDownloadable),
-      downloadFilePath: product.downloadFilePath || '', downloadFileName: '', imageUrl: product.imageUrl || ''
+      downloadFilePath: product.downloadFilePath || '', downloadFileName: '', imageUrl: product.imageUrl || '', productTags: product.productTags || '', seoPlugin: product.seoPlugin || 'both',
+      seoTitle: product.seoTitle || '', seoDescription: product.seoDescription || '', focusKeyword: product.focusKeyword || '', productSlug: product.productSlug || ''
     })
     try {
       const categories = await window.productApi.listCategories(product.siteId)
@@ -311,7 +341,7 @@ export default function ProductsPage(): JSX.Element {
 
   return <section className="products-page">
     <div className="page-intro"><div><h2>{t('productWorkspace')}</h2><p>{t('productWorkspaceHint')}</p></div>
-      {!creating && <button className="primary-button" onClick={() => { setForm({ ...initial, siteId: sites[0]?.id || '' }); setSelectedCategories([]); setProductFiles([]); setCategoryQuery(''); setCreating(true); setError(''); setSuccess('') }} disabled={sites.length === 0}><Plus size={18}/>{t('newProduct')}</button>}
+      {!creating && <button className="primary-button" onClick={() => { setForm({ ...initial, siteId: sites[0]?.id || '' }); setSelectedCategories([]); setProductFiles([]); setCategoryQuery(''); setActiveTab('details'); setCreating(true); setError(''); setSuccess('') }} disabled={sites.length === 0}><Plus size={18}/>{t('newProduct')}</button>}
     </div>
 
     {success && <div className="notice success"><span>{success}</span></div>}
@@ -321,9 +351,15 @@ export default function ProductsPage(): JSX.Element {
       <div className="panel-heading"><div><h3>{t(editingId ? 'editProduct' : 'createProductDraft')}</h3><p>{t('offlineDraftNote')}</p></div><button className="icon-button" onClick={() => setCreating(false)}><X size={18}/></button></div>
       {sites.length === 0 ? <div className="empty-state"><Package size={28}/><strong>{t('noWooSites')}</strong><p>{t('connectWooFirst')}</p></div> :
       <form onSubmit={event => void save(event)}>
-        <div className="form-grid">
+        
+        <div className="product-tabs" role="tablist" aria-label="Product editor sections">
+          <button type="button" role="tab" aria-selected={activeTab === 'details'} className={activeTab === 'details' ? 'product-tab active' : 'product-tab'} onClick={() => setActiveTab('details')}><Package size={16}/>{t('productDetailsTab')}</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'content'} className={activeTab === 'content' ? 'product-tab active' : 'product-tab'} onClick={() => setActiveTab('content')}><FileText size={16}/>{t('productContentTab')}</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'seo'} className={activeTab === 'seo' ? 'product-tab active' : 'product-tab'} onClick={() => setActiveTab('seo')}><Search size={16}/>SEO <span className="tab-count">{seoChecks.filter(item => item.ok).length}/{seoChecks.length}</span></button>
+        </div>
+        {activeTab === 'details' && <div className="form-grid product-tab-panel">
           <label>{t('destinationSite')}<select required value={form.siteId} onChange={e => chooseSite(e.target.value)}>{sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
-          <label>{t('productName')}<input required maxLength={200} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
+          <label>{t('productName')}<input required={activeTab === 'details'} maxLength={200} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
           <label>{t('sku')}<input maxLength={100} value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} /></label>
           <label>{t('regularPrice')}<input inputMode="decimal" pattern="[0-9]+([.][0-9]{1,4})?" value={form.regularPrice} onChange={e => setForm({ ...form, regularPrice: e.target.value })} placeholder="0.00" dir="ltr" /></label>
           <label>{t('salePrice')}<input inputMode="decimal" pattern="[0-9]+([.][0-9]{1,4})?" value={form.salePrice} onChange={e => setForm({ ...form, salePrice: e.target.value })} placeholder="0.00" dir="ltr" /></label>
@@ -365,7 +401,35 @@ export default function ProductsPage(): JSX.Element {
               <p className="category-hint">{t('noCategoriesFound')}</p>}
           </div>
 
-          <div className="full-field featured-image-picker">
+          
+          <label className="full-field">{t('productTagsLabel')}<input value={form.productTags} maxLength={1000} onChange={event => setForm(current => ({...current, productTags:event.target.value}))} placeholder={t('productTagsPlaceholder')}/><small className="field-hint">{t('productTagsHelp')}</small></label>
+        </div>}
+        {activeTab === 'seo' && <div className="product-tab-panel seo-workspace">
+          <div className="seo-plugin-select"><label>{t('seoPluginLabel')}<select value={form.seoPlugin} onChange={event => setForm(current => ({...current, seoPlugin:event.target.value as FormState['seoPlugin']}))}><option value="both">{t('seoPluginBoth')}</option><option value="yoast">Yoast SEO</option><option value="rank_math">Rank Math</option><option value="none">{t('seoPluginNone')}</option></select></label><small>{t('seoPluginHelp')}</small></div>
+          <section className="full-field seo-panel" aria-labelledby="product-seo-heading">
+            <div className="seo-panel-heading"><div><span className="seo-eyebrow">SEO</span><h4 id="product-seo-heading">{t('productSeo')}</h4><p>{t('productSeoHint')}</p></div><span className="seo-score">{form.seoTitle.length}/60 · {form.seoDescription.length}/160</span></div>
+            <div className="seo-fields">
+              <label>{t('seoTitle')}<input maxLength={200} value={form.seoTitle} onChange={e => setForm(current => ({ ...current, seoTitle: e.target.value }))} placeholder={form.name || t('seoTitlePlaceholder')}/><small>{t('seoTitleHelp')}</small></label>
+              <label>{t('seoDescription')}<textarea rows={3} maxLength={320} value={form.seoDescription} onChange={e => setForm(current => ({ ...current, seoDescription: e.target.value }))} placeholder={t('seoDescriptionPlaceholder')}/><small>{t('seoDescriptionHelp')}</small></label>
+              <label>{t('focusKeyword')}<input maxLength={100} value={form.focusKeyword} onChange={e => setForm(current => ({ ...current, focusKeyword: e.target.value }))} placeholder={t('focusKeywordPlaceholder')}/></label>
+              <label>{t('productSlug')}<input maxLength={200} dir="ltr" value={form.productSlug} onChange={e => setForm(current => ({ ...current, productSlug: e.target.value }))} placeholder={t('productSlugPlaceholder')}/><small>{t('productSlugHelp')}</small></label>
+            </div>
+            <div className="seo-preview" dir="ltr"><strong>{form.seoTitle || form.name || 'Product title'}</strong><span>{form.productSlug || 'product-url'}</span><p>{form.seoDescription || 'Search description preview will appear here.'}</p></div>
+            <p className="seo-footnote">{t('seoCompatibilityNote')}</p>
+          </section>
+
+          
+          <div className="seo-checklist"><div className="seo-checklist-heading"><strong>{t('seoSmartCheckTitle')}</strong><span>{t('seoSmartCheckHint')}</span></div>{seoChecks.map((item,index) => <div className={item.ok ? 'seo-check ok' : 'seo-check'} key={index}><span>{item.ok ? '✓' : '○'}</span>{item.label}</div>)}</div>
+          <div className="seo-help-links"><strong>{t('seoRestGuideTitle')}</strong><p>{t('seoRestGuideIntro')}</p>
+            <a href="https://woocommerce.github.io/woocommerce-rest-api-docs/#products" target="_blank" rel="noreferrer">{t('wooRestDocs')}</a>
+            <a href="https://developer.yoast.com/customization/apis/post-meta-rest-api/" target="_blank" rel="noreferrer">{t('yoastRestDocs')}</a>
+            <a href="https://yoast.com/help/how-to-disable-or-enable-the-rest-api-endpoint-in-yoast-seo/" target="_blank" rel="noreferrer">{t('yoastRestSetup')}</a>
+            <a href="https://rankmath.com/kb/general-settings/" target="_blank" rel="noreferrer">{t('rankMathRestSetup')}</a>
+            <a href="https://rankmath.com/kb/titles-and-meta/" target="_blank" rel="noreferrer">{t('rankMathProductSeoSetup')}</a>
+            <small>{t('seoRestImportant')}</small>
+          </div>
+        </div>}
+        {activeTab === 'content' && <div className="form-grid product-tab-panel"><div className="full-field featured-image-picker">
             <span className="editor-label">{t('featuredProductImage')}</span>
             <button type="button" className="secondary-button" disabled={imageUploading} onClick={async () => { const url = await uploadImage(true); if (url) setForm(current => ({ ...current, imageUrl: url })) }}>{imageUploading ? t('imageUploading') : t('chooseProductImage')}</button>
             {form.imageUrl && <div className="featured-image-preview">
@@ -399,8 +463,8 @@ export default function ProductsPage(): JSX.Element {
               </div>)}</div>}
             <small className="attachments-note">{t('productAttachmentsLimit')}</small>
           </div>
-        </div>
-        <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setCreating(false); setEditingId(null) }}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={saving}>{saving ? t('saving') : <><Send size={17}/>{t('saveAndPublish')}</>}</button></div>
+        </div>}
+<div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setCreating(false); setEditingId(null) }}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={saving}>{saving ? t('saving') : <><Send size={17}/>{t('saveAndPublish')}</>}</button></div>
       </form>}
     </section>}
 

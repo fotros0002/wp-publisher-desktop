@@ -8,7 +8,7 @@ import AboutPage from './AboutPage'
 import {
   Activity, BookOpen, Check, CheckCircle2, Clock3, Copy, FileText, Globe2, Languages,
   LayoutDashboard, Package, Plus, Settings, Trash2, Wallet, X, ShieldCheck,
-  Wifi, AlertCircle, RefreshCw, Eye, Pencil, ChevronLeft, ChevronRight, LockKeyhole, ExternalLink, Download, Upload, Bell
+  Wifi, AlertCircle, RefreshCw, Eye, Pencil, ChevronLeft, ChevronRight, LockKeyhole, ExternalLink, Download, Upload, Bell, PanelRightClose, PanelRightOpen
 } from 'lucide-react'
 
 const walletAddress = '0x3a7064e1a71Dbe25A94186F5FaD3CeD8Ab9Ca7B1'
@@ -36,6 +36,9 @@ const navigation = [
 export default function App(): JSX.Element {
   const { t, i18n } = useTranslation()
   const [active, setActive] = useState('dashboard')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [productSiteId, setProductSiteId] = useState<string | undefined>(undefined)
+  const [articleSite, setArticleSite] = useState<Site | null>(null)
   const [sites, setSites] = useState<Site[]>([])
   const [credentialProfiles, setCredentialProfiles] = useState<Array<{ id: string; name: string }>>([])
   const [showCredentialProfileModal, setShowCredentialProfileModal] = useState(false)
@@ -180,14 +183,17 @@ export default function App(): JSX.Element {
   }
 
   return (
-    <div className={isPersian ? 'app-shell rtl' : 'app-shell ltr'} dir={isPersian ? 'rtl' : 'ltr'}>
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark"><img className="brand-logo" src={logo} alt="WP Publisher" /></div>
-          <div><strong>WP Publisher</strong><small>Desktop 0.1.0 · Beta</small></div>
+    <div className={(isPersian ? 'app-shell rtl' : 'app-shell ltr') + (sidebarCollapsed ? ' sidebar-is-collapsed' : '')} dir={isPersian ? 'rtl' : 'ltr'}>
+      <aside className={sidebarCollapsed ? "sidebar collapsed" : "sidebar"}>
+        <div className="sidebar-topline">
+          <button type="button" className="sidebar-toggle" onClick={() => setSidebarCollapsed(value => !value)} aria-label={sidebarCollapsed ? (isPersian ? "باز کردن منو" : "Expand sidebar") : (isPersian ? "جمع کردن منو" : "Collapse sidebar")} title={sidebarCollapsed ? (isPersian ? "باز کردن منو" : "Expand sidebar") : (isPersian ? "جمع کردن منو" : "Collapse sidebar")}>{sidebarCollapsed ? <PanelRightOpen size={17}/> : <PanelRightClose size={17}/>}</button>
         </div>
+        <button type="button" className="brand" onClick={() => { setActive('dashboard'); setNotice(null); setSelectedSite(null) }} title={isPersian ? "رفتن به داشبورد" : "Go to dashboard"} aria-label={isPersian ? "رفتن به داشبورد" : "Go to dashboard"}>
+          <span className="brand-mark"><img className="brand-logo" src={logo} alt="WP Publisher" /></span>
+          <span className="brand-copy"><strong>WP Publisher</strong><small>Desktop 0.1.0 · Beta</small></span>
+        </button>
         <nav>{navigation.map(({ key, icon: Icon }) => (
-          <button key={key} className={active === key ? 'nav-item active' : 'nav-item'} onClick={() => { setActive(key); setNotice(null) }}>
+          <button key={key} className={active === key ? 'nav-item active' : 'nav-item'} onClick={() => { setActive(key); setNotice(null); if (key === 'products') setProductSiteId(undefined); if (key === 'articles') setArticleSite(null) }} title={sidebarCollapsed ? t(key) : undefined}>
             <Icon size={18} /><span>{t(key)}</span>
           </button>
         ))}</nav>
@@ -216,7 +222,7 @@ export default function App(): JSX.Element {
             <div className="panel-heading"><div><h3>{t('yourSites')}</h3><p>{t('sitesDashboardHint')}</p></div><button className="primary-button compact" onClick={() => { setActive('sites'); setEditingSiteId(null); setWizardStep(0); setForm(emptyForm); setShowForm(true) }}><Plus size={16} />{t('addSite')}</button></div>
             {loading ? <div className="loading-line"><RefreshCw size={17} className="spin" />{t('loading')}</div> :
               sites.length === 0 ? <Empty icon={<Globe2 size={30} />} title={t('noSites')} description={t('noSitesHint')} /> :
-              <div className="site-list">{sites.slice(0, 4).map(site => <SiteRow key={site.id} site={site} t={t} onDelete={() => void deleteSite(site)} onView={() => setSelectedSite(site)} onEdit={() => void editSite(site)} onExport={() => void exportBackup([site.id], false)} />)}</div>}
+              <div className="site-list">{sites.slice(0, 4).map(site => <SiteRow key={site.id} site={site} t={t} isPersian={isPersian} onAddProduct={() => { setProductSiteId(site.id); setActive('products'); setNotice(null) }} onAddArticle={() => { setArticleSite(site); setActive('articles'); setNotice(null) }} onDelete={() => void deleteSite(site)} onView={() => setSelectedSite(site)} onEdit={() => void editSite(site)} onExport={() => void exportBackup([site.id], false)} />)}</div>}
           </section>
           <DonationPanel t={t} isPersian={isPersian} />
         </>}
@@ -279,7 +285,7 @@ export default function App(): JSX.Element {
             <div className="panel-heading"><div><h3>{t('connectedSites')}</h3><p>{t('siteCount', { count: sites.length })}</p></div><button className="icon-button" onClick={() => void loadSites()} title={t('refresh')}><RefreshCw size={17} /></button></div>
             {loading ? <div className="loading-line"><RefreshCw size={17} className="spin" />{t('loading')}</div> :
               sites.length === 0 ? <Empty icon={<Globe2 size={32} />} title={t('noSites')} description={t('noSitesHint')} /> :
-              <div className="site-list">{sites.map(site => <SiteRow key={site.id} site={site} t={t} onDelete={() => void deleteSite(site)} onView={() => setSelectedSite(site)} onEdit={() => void editSite(site)} onExport={() => void exportBackup([site.id], false)} />)}</div>}
+              <div className="site-list">{sites.map(site => <SiteRow key={site.id} site={site} t={t} isPersian={isPersian} onAddProduct={() => { setProductSiteId(site.id); setActive('products'); setNotice(null) }} onAddArticle={() => { setArticleSite(site); setActive('articles'); setNotice(null) }} onDelete={() => void deleteSite(site)} onView={() => setSelectedSite(site)} onEdit={() => void editSite(site)} onExport={() => void exportBackup([site.id], false)} />)}</div>}
           </section>
         </section>}
 
@@ -316,11 +322,11 @@ export default function App(): JSX.Element {
           </section>
         </div>}
         {active === 'about' && <AboutPage onNavigate={page => { setActive(page); setNotice(null) }} />}
-        {active === 'products' && <ProductsPage />}
+        {active === 'products' && <ProductsPage initialSiteId={productSiteId} />}
         {active === 'queue' && <QueuePage />}
 
         {!['dashboard', 'about', 'sites', 'products', 'queue'].includes(active) && <section className="panel coming-soon">
-          <div className="empty-state"><div className="coming-icon"><BookOpen size={30} /></div><strong>{t('comingSoonTitle')}</strong><p>{t('comingSoonDescription')}</p></div>
+          <div className="empty-state"><div className="coming-icon"><BookOpen size={30} /></div><strong>{active === 'articles' && articleSite ? (isPersian ? 'ایجاد مقاله برای ' + articleSite.name : 'Create an article for ' + articleSite.name) : t('comingSoonTitle')}</strong><p>{t('comingSoonDescription')}</p></div>
         </section>}
       </main>
     </div>
@@ -333,8 +339,8 @@ function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: s
 function Empty({ icon, title, description }: { icon: ReactNode; title: string; description: string }): React.JSX.Element {
   return <div className="empty-state">{icon}<strong>{title}</strong><p>{description}</p></div>
 }
-function SiteRow({ site, t, onDelete, onView, onEdit, onExport }: { site: Site; t: (key: string, options?: Record<string, unknown>) => string; onDelete: () => void; onView: () => void; onEdit: () => void; onExport: () => void }): React.JSX.Element {
-  return <div className="site-row"><div className="site-avatar"><Globe2 size={20} /></div><div className="site-meta"><strong>{site.name}</strong><span dir="ltr">{site.url}</span></div><span className="platform-tag">{site.platform === 'woocommerce' ? 'WooCommerce' : 'WordPress'}</span><div className="site-row-actions"><button className="icon-button" title={t('viewDetails')} aria-label={t('viewDetails')} onClick={onView}><Eye size={17}/></button><button className="icon-button" title={t('editSite')} aria-label={t('editSite')} onClick={onEdit}><Pencil size={17}/></button><button className="icon-button" title={t('exportSite')} aria-label={t('exportSite')} onClick={onExport}><Download size={17}/></button><button className="icon-button danger" title={t('deleteSite')} aria-label={t('deleteSite')} onClick={onDelete}><Trash2 size={17} /></button></div></div>
+function SiteRow({ site, t, isPersian, onAddProduct, onAddArticle, onDelete, onView, onEdit, onExport }: { site: Site; t: (key: string, options?: Record<string, unknown>) => string; isPersian: boolean; onAddProduct: () => void; onAddArticle: () => void; onDelete: () => void; onView: () => void; onEdit: () => void; onExport: () => void }): React.JSX.Element {
+  return <div className="site-row"><div className="site-avatar"><Globe2 size={20} /></div><div className="site-meta"><strong>{site.name}</strong><span dir="ltr">{site.url}</span></div><span className="platform-tag">{site.platform === 'woocommerce' ? 'WooCommerce' : 'WordPress'}</span><div className="site-row-actions"><button className="icon-button site-add-action" disabled={site.platform !== 'woocommerce'} title={site.platform !== 'woocommerce' ? (isPersian ? 'برای افزودن محصول، سایت باید ووکامرس باشد' : 'Product publishing requires a WooCommerce site') : (isPersian ? 'افزودن محصول برای این سایت' : 'Add product to this site')} aria-label={isPersian ? 'افزودن محصول' : 'Add product'} onClick={onAddProduct}><Package size={16}/><span>{isPersian ? 'محصول' : 'Product'}</span></button><button className="icon-button site-add-action" title={isPersian ? 'افزودن مقاله برای این سایت' : 'Add article to this site'} aria-label={isPersian ? 'افزودن مقاله' : 'Add article'} onClick={onAddArticle}><FileText size={16}/><span>{isPersian ? 'مقاله' : 'Article'}</span></button><button className="icon-button" title={t('viewDetails')} aria-label={t('viewDetails')} onClick={onView}><Eye size={17}/></button><button className="icon-button" title={t('editSite')} aria-label={t('editSite')} onClick={onEdit}><Pencil size={17}/></button><button className="icon-button" title={t('exportSite')} aria-label={t('exportSite')} onClick={onExport}><Download size={17}/></button><button className="icon-button danger" title={t('deleteSite')} aria-label={t('deleteSite')} onClick={onDelete}><Trash2 size={17} /></button></div></div>
 }
 function DonationPanel({ t, isPersian }: { t: (key: string) => string; isPersian: boolean }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
