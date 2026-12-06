@@ -23,11 +23,13 @@ type ProductForm = {
 };
 const emptyProduct = ():ProductForm => ({name:'',type:'simple',status:'draft',regular_price:'',sale_price:'',sku:'',description:'',short_description:'',virtual:false,downloadable:false,categories:[],tags:[],images:[],seoTitle:'',seoDescription:'',focusKeyword:'',slug:''});
 const id = () => crypto.randomUUID();
-const txt = (fa:string,en:string,lang:string) => lang==='fa'?fa:en;
+let uiLanguage:'fa'|'en'='fa';
+const txt = (fa:string,en:string,language: 'fa'|'en'=uiLanguage) => language==='fa'?fa:en;
 const getMeta = (p:Product,key:string) => String(p.meta_data?.find(x=>x.key===key)?.value ?? '');
 
 export default function App() {
   const [lang,setLang]=useState<'fa'|'en'>('fa');
+  uiLanguage=lang;
   const [tab,setTab]=useState<Tab>('home');
   const [sites,setSites]=useState<Site[]>([]);
   const [active,setActive]=useState('');
