@@ -100,6 +100,13 @@ export function getDatabase(): Database.Database {
   if (!productColumns.some(column => column.name === 'product_files_json')) {
     database.exec("ALTER TABLE products ADD COLUMN product_files_json TEXT NOT NULL DEFAULT '[]'")
   }
+  if (!productColumns.some(column => column.name === 'seo_title')) database.exec("ALTER TABLE products ADD COLUMN seo_title TEXT NOT NULL DEFAULT ''")
+  if (!productColumns.some(column => column.name === 'seo_description')) database.exec("ALTER TABLE products ADD COLUMN seo_description TEXT NOT NULL DEFAULT ''")
+  if (!productColumns.some(column => column.name === 'focus_keyword')) database.exec("ALTER TABLE products ADD COLUMN focus_keyword TEXT NOT NULL DEFAULT ''")
+  if (!productColumns.some(column => column.name === 'product_slug')) database.exec("ALTER TABLE products ADD COLUMN product_slug TEXT NOT NULL DEFAULT ''")
+  if (!productColumns.some(column => column.name === 'product_tags')) database.exec("ALTER TABLE products ADD COLUMN product_tags TEXT NOT NULL DEFAULT ''")
+  if (!productColumns.some(column => column.name === 'seo_plugin')) database.exec("ALTER TABLE products ADD COLUMN seo_plugin TEXT NOT NULL DEFAULT 'both'")
+  database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(10)
 
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(1)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(2)
