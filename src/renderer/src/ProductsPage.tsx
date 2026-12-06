@@ -28,7 +28,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-export default function ProductsPage(): JSX.Element {
+export default function ProductsPage({ initialSiteId }: { initialSiteId?: string }): JSX.Element {
   const { t, i18n } = useTranslation()
   const [sites, setSites] = useState<Site[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -105,6 +105,15 @@ export default function ProductsPage(): JSX.Element {
     finally { setLoading(false) }
   }
   useEffect(() => { void refresh() }, [])
+  useEffect(() => {
+    if (!initialSiteId || !sites.some(site => site.id === initialSiteId)) return
+    setForm(current => ({ ...current, siteId: initialSiteId }))
+    setEditingId(null)
+    setCreating(true)
+    setActiveTab('details')
+    setError('')
+    setSuccess('')
+  }, [initialSiteId, sites])
   useEffect(() => () => { if (imagePreviewSrc.startsWith('blob:')) URL.revokeObjectURL(imagePreviewSrc) }, [imagePreviewSrc])
 
   useEffect(() => {
