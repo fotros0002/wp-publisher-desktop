@@ -103,6 +103,13 @@
       ],
       "category": "Utility",
       "artifactName": "WP-Publisher-Desktop-linux-x64.${ext}"
-    }
+    },
+    "icon": "build/icons/icon.png",
+    "extraResources": [
+      {
+        "from": "build/icons/icon.png",
+        "to": "icons/icon.png"
+      }
+    ]
   }
 }
