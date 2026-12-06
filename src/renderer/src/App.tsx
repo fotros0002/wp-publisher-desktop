@@ -61,19 +61,41 @@ export default function App(): JSX.Element {
   useEffect(() => { void loadSites(); void window.siteApi.listCredentialProfiles().then(setCredentialProfiles).catch(() => undefined) }, [])
   useEffect(() => window.appEvents.onEvent(event => { setAppEvents(current => [event, ...current].slice(0, 30)); setNotice({ type: event.type === 'error' ? 'error' : 'success', text: event.title + ': ' + event.message }) }), [])
 
+  const [backupDialog, setBackupDialog] = useState<{ mode: 'export'; siteIds: string[]; includeProfiles: boolean } | { mode: 'import' } | null>(null)
+  const [backupPassword, setBackupPassword] = useState('')
+  const [backupConflict, setBackupConflict] = useState<'skip' | 'replace'>('skip')
   const exportBackup = async (siteIds: string[], includeProfiles: boolean): Promise<void> => {
-    const password = window.prompt(isPersian ? 'برای فایل پشتیبان یک رمز حداقل ۱۰ کاراکتری تعیین کنید:' : 'Set a password of at least 10 characters for this backup:')
-    if (!password) return
-    if (password.length < 10) { setNotice({ type: 'error', text: isPersian ? 'رمز فایل پشتیبان باید حداقل ۱۰ کاراکتر باشد.' : 'Backup password must contain at least 10 characters.' }); return }
-    try { const result = await window.backupApi.export({ siteIds, includeProfiles, password }); if (!result.canceled) setNotice({ type: 'success', text: isPersian ? 'پشتیبان رمزگذاری‌شده با ' + result.sites + ' سایت و ' + result.profiles + ' پروفایل ذخیره شد.' : 'Encrypted backup saved: ' + result.sites + ' sites and ' + result.profiles + ' profiles.' }) }
-    catch (error) { setNotice({ type: 'error', text: error instanceof Error ? error.message : (isPersian ? 'خروجی گرفتن ناموفق بود.' : 'Backup export failed.') }) }
+    setBackupPassword('')
+    setBackupDialog({ mode: 'export', siteIds, includeProfiles })
   }
   const importBackup = async (): Promise<void> => {
-    const password = window.prompt(isPersian ? 'رمز فایل پشتیبان را وارد کنید:' : 'Enter the backup password:')
-    if (!password) return
-    const conflict = window.confirm(isPersian ? 'اگر سایت یا پروفایل هم‌نام وجود داشت، جایگزین شود؟ (لغو = رد موارد تکراری)' : 'Replace existing sites/profiles with matching URLs or names? (Cancel = skip duplicates)') ? 'replace' : 'skip'
-    try { const result = await window.backupApi.import({ password, conflict }); if (result.canceled) return; await loadSites(); setCredentialProfiles(await window.siteApi.listCredentialProfiles()); setNotice({ type: 'success', text: isPersian ? 'ورود اطلاعات کامل شد؛ سایت: ' + result.importedSites + '، پروفایل: ' + result.importedProfiles + '، موارد ردشده: ' + (result.skippedSites + result.skippedProfiles) : 'Import complete: ' + result.importedSites + ' sites, ' + result.importedProfiles + ' profiles; skipped ' + (result.skippedSites + result.skippedProfiles) + ' duplicates.' }) }
-    catch (error) { setNotice({ type: 'error', text: error instanceof Error ? error.message : (isPersian ? 'وارد کردن پشتیبان ناموفق بود.' : 'Backup import failed.') }) }
+    setBackupPassword('')
+    setBackupConflict('skip')
+    setBackupDialog({ mode: 'import' })
+  }
+  const submitBackupDialog = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault()
+    if (!backupDialog) return
+    if (backupPassword.length < 10) {
+      setNotice({ type: 'error', text: isPersian ? 'رمز فایل پشتیبان باید حداقل ۱۰ کاراکتر باشد.' : 'Backup password must contain at least 10 characters.' })
+      return
+    }
+    const currentDialog = backupDialog
+    setBackupDialog(null)
+    try {
+      if (currentDialog.mode === 'export') {
+        const result = await window.backupApi.export({ siteIds: currentDialog.siteIds, includeProfiles: currentDialog.includeProfiles, password: backupPassword })
+        if (!result.canceled) setNotice({ type: 'success', text: isPersian ? 'پشتیبان رمزگذاری‌شده با ' + result.sites + ' سایت و ' + result.profiles + ' پروفایل ذخیره شد.' : 'Encrypted backup saved: ' + result.sites + ' sites and ' + result.profiles + ' profiles.' })
+      } else {
+        const result = await window.backupApi.import({ password: backupPassword, conflict: backupConflict })
+        if (result.canceled) return
+        await loadSites()
+        setCredentialProfiles(await window.siteApi.listCredentialProfiles())
+        setNotice({ type: 'success', text: isPersian ? 'ورود اطلاعات کامل شد؛ سایت: ' + result.importedSites + '، پروفایل: ' + result.importedProfiles + '، موارد ردشده: ' + (result.skippedSites + result.skippedProfiles) : 'Import complete: ' + result.importedSites + ' sites, ' + result.importedProfiles + ' profiles; skipped ' + (result.skippedSites + result.skippedProfiles) + ' duplicates.' })
+      }
+    } catch (error) {
+      setNotice({ type: 'error', text: error instanceof Error ? error.message : (isPersian ? 'عملیات پشتیبان ناموفق بود.' : 'Backup operation failed.') })
+    } finally { setBackupPassword('') }
   }
   const changeLanguage = async (): Promise<void> => {
     const next = isPersian ? 'en' : 'fa'
@@ -240,6 +262,17 @@ export default function App(): JSX.Element {
           </section>
         </section>}
 
+        {backupDialog && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setBackupDialog(null); setBackupPassword('') } }}>
+          <section className="site-detail-modal backup-dialog" role="dialog" aria-modal="true" aria-labelledby="backup-dialog-title">
+            <div className="panel-heading"><div><span className="eyebrow">{isPersian ? 'پشتیبان‌گیری امن' : 'Secure backup'}</span><h3 id="backup-dialog-title">{backupDialog.mode === 'export' ? (isPersian ? 'رمزگذاری فایل خروجی' : 'Encrypt backup file') : (isPersian ? 'بازیابی فایل پشتیبان' : 'Restore backup')}</h3></div><button type="button" className="icon-button" onClick={() => { setBackupDialog(null); setBackupPassword('') }} aria-label={t('close')}><X size={18}/></button></div>
+            <form onSubmit={event => void submitBackupDialog(event)}>
+              <label>{backupDialog.mode === 'export' ? (isPersian ? 'رمز فایل پشتیبان (حداقل ۱۰ کاراکتر)' : 'Backup password (at least 10 characters)') : (isPersian ? 'رمز فایل پشتیبان' : 'Backup password')}<input autoFocus required minLength={10} type="password" autoComplete="new-password" value={backupPassword} onChange={event => setBackupPassword(event.target.value)} placeholder={isPersian ? 'رمز را وارد کنید' : 'Enter password'} /></label>
+              {backupDialog.mode === 'import' && <label>{isPersian ? 'در صورت وجود موارد تکراری' : 'When duplicates are found'}<select value={backupConflict} onChange={event => setBackupConflict(event.target.value as 'skip' | 'replace')}><option value="skip">{isPersian ? 'رد کردن موارد تکراری (پیشنهادی)' : 'Skip duplicates (recommended)'}</option><option value="replace">{isPersian ? 'جایگزینی اطلاعات موجود' : 'Replace existing records'}</option></select></label>}
+              {backupDialog.mode === 'export' && <p className="helper-note"><ShieldCheck size={17}/><span>{isPersian ? 'این رمز برای رمزگذاری فایل استفاده می‌شود. آن را در جای امن نگه دارید؛ بدون آن بازیابی ممکن نیست.' : 'This password encrypts the backup. Keep it safe; the backup cannot be restored without it.'}</span></p>}
+              <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setBackupDialog(null); setBackupPassword('') }}>{t('cancel')}</button><button type="submit" className="primary-button" disabled={backupPassword.length < 10}>{backupDialog.mode === 'export' ? (isPersian ? 'ساخت فایل پشتیبان' : 'Create backup') : (isPersian ? 'بازیابی اطلاعات' : 'Restore backup')}</button></div>
+            </form>
+          </section>
+        </div>}
         {showCredentialProfileModal && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowCredentialProfileModal(false) }}>
           <section className="site-detail-modal" role="dialog" aria-modal="true" aria-labelledby="credential-profile-title">
             <div className="panel-heading"><div><span className="eyebrow">{t('reuseCredentialProfile')}</span><h3 id="credential-profile-title">{t('credentialProfileNameTitle')}</h3></div><button type="button" className="icon-button" onClick={() => setShowCredentialProfileModal(false)} aria-label={t('close')}><X size={18}/></button></div>
