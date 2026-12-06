@@ -326,7 +326,7 @@ export default function App(): JSX.Element {
         {active === 'queue' && <QueuePage />}
 
         {!['dashboard', 'about', 'sites', 'products', 'queue'].includes(active) && <section className="panel coming-soon">
-          <div className="empty-state"><div className="coming-icon"><BookOpen size={30} /></div><strong>{t('comingSoonTitle')}</strong><p>{t('comingSoonDescription')}</p></div>
+          <div className="empty-state"><div className="coming-icon"><BookOpen size={30} /></div><strong>{active === 'articles' && articleSite ? (isPersian ? 'ایجاد مقاله برای ' + articleSite.name : 'Create an article for ' + articleSite.name) : t('comingSoonTitle')}</strong><p>{t('comingSoonDescription')}</p></div>
         </section>}
       </main>
     </div>
