@@ -4,6 +4,7 @@ const config: CapacitorConfig = {
   appName: 'WP Publisher',
   webDir: 'dist',
   bundledWebRuntime: false,
-  android: { allowMixedContent: false }
+  android: { allowMixedContent: false },
+  plugins: { CapacitorHttp: { enabled: true } }
 };
 export default config;
