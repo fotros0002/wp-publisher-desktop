@@ -8,18 +8,18 @@ type Product = {
   id: string; siteId: string; siteName: string; name: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
   downloadFilePath: string; productFiles: Array<{ id: string; fileName: string; localPath: string; size: number; mimeType: string; remoteUrl?: string }>; status: string; description: string; shortDescription: string
-  imageUrl: string; categoryIds: number[]
+  imageUrl: string; categoryIds: number[]; seoTitle: string; seoDescription: string; focusKeyword: string; productSlug: string
 }
 type Category = { id: number; name: string; parent: number; count: number }
 type FormState = {
   siteId: string; name: string; description: string; shortDescription: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
-  downloadFilePath: string; downloadFileName: string; imageUrl: string
+  downloadFilePath: string; downloadFileName: string; imageUrl: string; seoTitle: string; seoDescription: string; focusKeyword: string; productSlug: string
 }
 const initial: FormState = {
   siteId: '', name: '', description: '', shortDescription: '', sku: '',
   regularPrice: '', salePrice: '', isVirtual: false, isDownloadable: false,
-  downloadFilePath: '', downloadFileName: '', imageUrl: ''
+  downloadFilePath: '', downloadFileName: '', imageUrl: '', seoTitle: '', seoDescription: '', focusKeyword: '', productSlug: ''
 }
 
 function formatBytes(bytes: number): string {
@@ -262,7 +262,8 @@ export default function ProductsPage(): JSX.Element {
         regularPrice: form.regularPrice, salePrice: form.salePrice,
         isVirtual: form.isVirtual, isDownloadable: form.isDownloadable,
         downloadFilePath: '', productFiles,
-        categoryIds: selectedCategories.map(category => category.id), imageUrl: form.imageUrl
+        categoryIds: selectedCategories.map(category => category.id), imageUrl: form.imageUrl,
+        seoTitle: form.seoTitle, seoDescription: form.seoDescription, focusKeyword: form.focusKeyword, productSlug: form.productSlug
       })
       setSuccess(t(editingId ? 'productUpdated' : 'draftSaved')); setForm({ ...initial, siteId: sites[0]?.id || '' })
       setSelectedCategories([]); setProductFiles([]); setCategoryQuery(''); setEditingId(null); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('')
@@ -280,7 +281,8 @@ export default function ProductsPage(): JSX.Element {
       shortDescription: product.shortDescription || '', sku: product.sku || '',
       regularPrice: product.regularPrice || '', salePrice: product.salePrice || '',
       isVirtual: Boolean(product.isVirtual), isDownloadable: Boolean(product.isDownloadable),
-      downloadFilePath: product.downloadFilePath || '', downloadFileName: '', imageUrl: product.imageUrl || ''
+      downloadFilePath: product.downloadFilePath || '', downloadFileName: '', imageUrl: product.imageUrl || '',
+      seoTitle: product.seoTitle || '', seoDescription: product.seoDescription || '', focusKeyword: product.focusKeyword || '', productSlug: product.productSlug || ''
     })
     try {
       const categories = await window.productApi.listCategories(product.siteId)
@@ -364,6 +366,18 @@ export default function ProductsPage(): JSX.Element {
             {!categoriesLoading && !categoryError && categoryQuery.trim() && categoryResults.length === 0 &&
               <p className="category-hint">{t('noCategoriesFound')}</p>}
           </div>
+
+          <section className="full-field seo-panel" aria-labelledby="product-seo-heading">
+            <div className="seo-panel-heading"><div><span className="seo-eyebrow">SEO</span><h4 id="product-seo-heading">{t('productSeo')}</h4><p>{t('productSeoHint')}</p></div><span className="seo-score">{form.seoTitle.length}/60 · {form.seoDescription.length}/160</span></div>
+            <div className="seo-fields">
+              <label>{t('seoTitle')}<input maxLength={200} value={form.seoTitle} onChange={e => setForm(current => ({ ...current, seoTitle: e.target.value }))} placeholder={form.name || t('seoTitlePlaceholder')}/><small>{t('seoTitleHelp')}</small></label>
+              <label>{t('seoDescription')}<textarea rows={3} maxLength={320} value={form.seoDescription} onChange={e => setForm(current => ({ ...current, seoDescription: e.target.value }))} placeholder={t('seoDescriptionPlaceholder')}/><small>{t('seoDescriptionHelp')}</small></label>
+              <label>{t('focusKeyword')}<input maxLength={100} value={form.focusKeyword} onChange={e => setForm(current => ({ ...current, focusKeyword: e.target.value }))} placeholder={t('focusKeywordPlaceholder')}/></label>
+              <label>{t('productSlug')}<input maxLength={200} dir="ltr" value={form.productSlug} onChange={e => setForm(current => ({ ...current, productSlug: e.target.value }))} placeholder={t('productSlugPlaceholder')}/><small>{t('productSlugHelp')}</small></label>
+            </div>
+            <div className="seo-preview" dir="ltr"><strong>{form.seoTitle || form.name || 'Product title'}</strong><span>{form.productSlug || 'product-url'}</span><p>{form.seoDescription || 'Search description preview will appear here.'}</p></div>
+            <p className="seo-footnote">{t('seoCompatibilityNote')}</p>
+          </section>
 
           <div className="full-field featured-image-picker">
             <span className="editor-label">{t('featuredProductImage')}</span>
