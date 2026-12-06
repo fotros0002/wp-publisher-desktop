@@ -269,6 +269,7 @@ export default function ProductsPage(): JSX.Element {
   const save = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (saving) return
+    if (!form.name.trim()) { setActiveTab('details'); setError(t('productNameRequired')); return }
     setSaving(true); setError(''); setSuccess('')
     try {
       await window.productApi.create({
@@ -348,7 +349,7 @@ export default function ProductsPage(): JSX.Element {
         </div>
         {activeTab === 'details' && <div className="form-grid product-tab-panel">
           <label>{t('destinationSite')}<select required value={form.siteId} onChange={e => chooseSite(e.target.value)}>{sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
-          <label>{t('productName')}<input required maxLength={200} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
+          <label>{t('productName')}<input required={activeTab === 'details'} maxLength={200} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
           <label>{t('sku')}<input maxLength={100} value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} /></label>
           <label>{t('regularPrice')}<input inputMode="decimal" pattern="[0-9]+([.][0-9]{1,4})?" value={form.regularPrice} onChange={e => setForm({ ...form, regularPrice: e.target.value })} placeholder="0.00" dir="ltr" /></label>
           <label>{t('salePrice')}<input inputMode="decimal" pattern="[0-9]+([.][0-9]{1,4})?" value={form.salePrice} onChange={e => setForm({ ...form, salePrice: e.target.value })} placeholder="0.00" dir="ltr" /></label>
