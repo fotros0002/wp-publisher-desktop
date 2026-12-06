@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import {
-  api, categoriesPath, createTaxonomy, decryptBackup, downloadBlob, encryptedBackup, loadDrafts,
+  api, categoriesPath, createTaxonomy, decryptBackup, downloadBlob, encryptedBackup, exportLocalFile, restoreLocalFile, loadDrafts,
   loadHealth, loadQueue, loadSites, listCategories, listProducts, listTags, normalizeUrl, postsPath,
   productsPath, saveDrafts, saveProduct, saveQueue, saveSites, saveHealth, testSite, uploadMedia, uploadProductImage, saveLocalFile, readLocalFile, deleteLocalFile,
   type HealthSample, type LocalDraft, type Product, type QueueJob, type Site, type Taxonomy
@@ -184,13 +184,13 @@ export default function App() {
     msg(result.ok?`اتصال سالم است · ${result.latencyMs} ms`:'خطای اتصال: '+result.message);
   };
   const exportBackup=async()=>{
-    try{const blob=await encryptedBackup({format:'wpp-android-backup-v1',createdAt:new Date().toISOString(),sites,drafts,queue,health},backupPassword);downloadBlob(blob,'wp-publisher-android-backup.wppbackup');msg('پشتیبان رمزگذاری‌شده آماده شد.');}
+    try{const keys=Array.from(new Set(queue.flatMap(j=>[...(Array.isArray(j.payload.__localImageKeys)?j.payload.__localImageKeys as string[]:[]),...(Array.isArray(j.payload.__localAttachmentKeys)?j.payload.__localAttachmentKeys as string[]:[])])));const localMedia:Record<string,any>={};for(const key of keys){const file=await exportLocalFile(key);if(file)localMedia[key]=file;}const blob=await encryptedBackup({format:'wpp-android-backup-v1',createdAt:new Date().toISOString(),sites,drafts,queue,health,localMedia},backupPassword);downloadBlob(blob,'wp-publisher-android-backup.wppbackup');msg('پشتیبان رمزگذاری‌شده آماده شد.');}
     catch(e){msg(e instanceof Error?e.message:'ساخت پشتیبان ناموفق بود.');}
   };
   const importBackup=async()=>{
     if(!importFile||!backupPassword)return msg('فایل پشتیبان و رمز آن را انتخاب کنید.');
     try{const data=await decryptBackup(importFile,backupPassword);if(data.format!=='wpp-android-backup-v1')throw new Error('نسخه فایل پشتیبان پشتیبانی نمی‌شود.');
-      await persistSites(data.sites||[]);persistDrafts(data.drafts||[]);persistQueue(data.queue||[]);setHealth(data.health||[]);saveHealth(data.health||[]);setActive(data.sites?.[0]?.id||'');msg('بازیابی اطلاعات با موفقیت انجام شد.');
+      for(const [key,value] of Object.entries(data.localMedia||{}))await restoreLocalFile(key,value as any);await persistSites(data.sites||[]);persistDrafts(data.drafts||[]);persistQueue(data.queue||[]);setHealth(data.health||[]);saveHealth(data.health||[]);setActive(data.sites?.[0]?.id||'');msg('بازیابی اطلاعات با موفقیت انجام شد.');
     }catch(e){msg(e instanceof Error?e.message:'رمز اشتباه است یا فایل آسیب دیده است.');}
   };
 
