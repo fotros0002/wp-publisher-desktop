@@ -199,6 +199,7 @@ export default function App() {
   const syncOnReconnect=useCallback(()=>{if(navigator.onLine&&queue.length)void processQueue();},[queue,sites]);
   useEffect(()=>{window.addEventListener('online',syncOnReconnect);return()=>window.removeEventListener('online',syncOnReconnect);},[syncOnReconnect]);
   useEffect(()=>{if(online&&queue.length&&sites.length&&!busy)void processQueue();},[online,queue.length,sites.length]);
+  useEffect(()=>{if(!online||!sites.length)return;let cancelled=false;const checkAll=async()=>{for(const site of sites){if(cancelled)break;const result=await testSite(site);const previous=health.find(h=>h.siteId===site.id);addHealth({siteId:site.id,at:Date.now(),...result});if(!result.ok&&previous?.ok){try{const permission=await LocalNotifications.checkPermissions();if(permission.display==='granted')await LocalNotifications.schedule({notifications:[{id:Math.floor(Date.now()%2147483647),title:'WP Publisher · Connection alert',body:site.name+' · '+(result.message||'API unavailable')}]});}catch{}}}};void checkAll();const timer=window.setInterval(()=>void checkAll(),5*60*1000);return()=>{cancelled=true;window.clearInterval(timer);};},[online,sites]);
 
   const nav: Array<{id:Tab;label:string;icon:any}>=[
     {id:'home',label:txt('خانه','Home',lang),icon:Home},{id:'sites',label:txt('سایت‌ها','Sites',lang),icon:Globe},
@@ -230,7 +231,7 @@ export default function App() {
           <div className="taxonomy"><h3><Tags size={17}/> {txt('دسته‌بندی‌ها','Categories')}</h3><div className="inline-fields"><input value={newCategory} onChange={e=>setNewCategory(e.target.value)} placeholder={txt('نام دسته جدید','New category name')}/><select value={parentCategory} onChange={e=>setParentCategory(Number(e.target.value))}><option value={0}>{txt('بدون والد','No parent')}</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button className="primary" onClick={addCategory}><Plus/></button></div><small className="muted">{categories.length} {txt('دسته ثبت‌شده','categories')}</small></div>
           <div className="taxonomy"><h3><Tags size={17}/> {txt('برچسب‌ها','Product tags')}</h3><div className="inline-fields"><input value={newTag} onChange={e=>setNewTag(e.target.value)} placeholder={txt('نام برچسب جدید','New tag name')}/><button className="primary" onClick={addTag}><Plus/></button></div><small className="muted">{tags.length} {txt('برچسب ثبت‌شده','tags')}</small></div>
         </>}
-        {current?.platform==='wordpress'&&<button className="wide-btn" onClick={refreshRemote}>{txt('دریافت مطالب وردپرس','Load WordPress posts')}</button>}
+        {current?.platform==='wordpress'&&<><button className="wide-btn" onClick={refreshRemote}>{txt('دریافت مطالب وردپرس','Load WordPress posts')}</button>{products.map(p=><article className="product-row" key={p.id}><div><b>{p.name}</b><small>{p.status} · #{p.id}</small></div></article>)}</>}
       </section>}
       {tab==='editor'&&<section className="panel page-panel"><div className="panel-head"><h1>{editing.id?txt('ویرایش محصول','Edit product'):txt('محصول جدید','New product')}</h1><button className="icon-btn" onClick={()=>setTab('products')}><X/></button></div>{siteSelect}
         <div className="field"><label>{txt('عنوان محصول','Product title')}</label><input value={editing.name} onChange={e=>updateForm('name',e.target.value)}/></div>
