@@ -3,3 +3,40 @@
 .downloads-section{padding-top:100px;padding-bottom:100px}.download-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.download-card{background:linear-gradient(145deg,#141f33,#0e1727);border:1px solid var(--line);border-radius:16px;padding:25px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}.download-icon{width:44px;height:44px;border-radius:12px;background:#8b7cff20;color:#b5aaff;display:grid;place-items:center;font-size:23px}.download-card h3{font:800 19px 'DM Sans';margin:4px 0 0}.download-card p{color:#9eacc2;font-size:11px;min-height:42px;margin:0}.download-card .button{margin-top:7px}.download-card small{color:#8795ad;font-size:10px}.release-note{text-align:center;color:#8290a9;font-size:11px;margin:24px auto 0;max-width:760px}@media(max-width:680px){.downloads-section{padding-top:70px;padding-bottom:70px}.download-grid{grid-template-columns:1fr}.download-card p{min-height:0}}
 /* Mobile overflow hardening: keep every grid/flex child inside the viewport. */
 html,body{width:100%;max-width:100%;overflow-x:clip}*,*::before,*::after{min-width:0}.section-wrap,.site-header{max-width:100%}img,svg,video,iframe{max-width:100%}@media(max-width:680px){.site-header{width:calc(100% - 28px);gap:8px}.header-actions{gap:6px;flex-shrink:0}.language-toggle,.github-link{padding-inline:9px;font-size:11px}.hero,.trust-strip,.content-section,.workflow-section,.security-section,.start-section,.downloads-section,.support-section,.site-footer{width:calc(100% - 28px);max-width:calc(100% - 28px)}.hero{grid-template-columns:minmax(0,1fr);overflow:hidden}.hero-copy,.product-visual{width:100%;max-width:100%;min-width:0}.hero h1{font-size:clamp(29px,8vw,36px);letter-spacing:-.7px;overflow-wrap:anywhere}.hero-lead{overflow-wrap:anywhere}.product-visual{padding:18px 0}.app-frame{width:100%;max-width:100%;transform:none!important}.frame-content,.frame-main{min-width:0;max-width:100%}.frame-main{padding:14px 9px}.frame-sidebar{width:42px;padding-inline:8px}.queue-item{min-width:0;gap:6px}.queue-item b,.queue-item small{overflow-wrap:anywhere}.queue-item em{white-space:normal;text-align:end}.float-card{max-width:calc(100% - 8px);padding:7px 9px}.float-top{inset-inline-end:0}.float-bottom{inset-inline-start:0}.trust-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.feature-grid,.steps-grid,.download-grid{grid-template-columns:minmax(0,1fr)}.feature-card,.step,.download-card{width:100%;min-width:0}.security-section,.start-inner,.support-section{grid-template-columns:minmax(0,1fr);width:calc(100% - 28px)}.code-card,.code-card pre{max-width:100%;min-width:0}.code-card pre{overflow-x:auto}.donation-card{width:100%;max-width:100%;min-width:0}.donation-option strong{overflow-wrap:anywhere}.site-footer{align-items:flex-start;flex-direction:column;gap:12px;padding:20px 0}.site-footer>span{order:initial;width:100%;overflow-wrap:anywhere}}
+
+/* Mobile layout: use a single-column flow and prevent RTL grid/transform overflow. */
+@media (max-width: 768px) {
+  html, body { width: 100%; max-width: 100%; overflow-x: hidden !important; }
+  body { position: relative; }
+  .site-header { width: calc(100% - 28px); max-width: calc(100% - 28px); display:flex; flex-wrap:nowrap; gap:8px; }
+  .brand { flex: 1 1 auto; min-width: 0; }
+  .brand > span:last-child { white-space:nowrap; }
+  .header-actions { flex: 0 0 auto; gap:6px; }
+  .hero.section-wrap { display:flex !important; flex-direction:column; align-items:stretch; width:calc(100% - 28px); max-width:calc(100% - 28px); gap:28px; }
+  .hero-copy, .product-visual { width:100%; max-width:100%; min-width:0; }
+  .hero-copy { text-align:center; }
+  .hero-lead { margin-inline:auto; }
+  .hero-actions, .hero-note { justify-content:center; }
+  .product-visual { padding:18px 0 24px; overflow:visible; }
+  .app-frame, body[dir=rtl] .app-frame { width:100%; max-width:100%; transform:none !important; }
+  .frame-content { min-width:0; }
+  .frame-sidebar { flex:0 0 42px; width:42px; padding-inline:8px; }
+  .frame-main { flex:1 1 auto; min-width:0; padding:14px 9px; }
+  .queue-item { min-width:0; }
+  .queue-item em { white-space:normal; overflow-wrap:anywhere; }
+  .float-card { max-width:calc(100% - 8px); }
+  .trust-strip, .content-section, .workflow-section, .security-section, .start-section, .downloads-section, .support-section, .site-footer { width:calc(100% - 28px); max-width:calc(100% - 28px); }
+}
+@media (max-width: 420px) {
+  .site-header { gap:5px; }
+  .brand { gap:7px; font-size:13px; }
+  .brand-mark { width:32px; height:32px; flex:0 0 32px; object-fit:contain; }
+  .header-actions { gap:4px; }
+  .github-link, .language-toggle { padding-inline:7px; font-size:10px; }
+  .hero h1 { font-size:clamp(27px, 8vw, 33px); }
+  .frame-main { padding-inline:7px; }
+  .queue-item { gap:5px; }
+  .queue-item b { font-size:9px; }
+  .queue-item small { font-size:8px; }
+  .queue-item em { font-size:8px; }
+}
