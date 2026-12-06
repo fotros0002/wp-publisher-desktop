@@ -29,7 +29,7 @@ function formatBytes(bytes: number): string {
 }
 
 export default function ProductsPage(): JSX.Element {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [sites, setSites] = useState<Site[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [form, setForm] = useState<FormState>(initial)
@@ -73,7 +73,7 @@ export default function ProductsPage(): JSX.Element {
       { label: t('seoCheckSlug'), ok: Boolean(form.productSlug.trim()) },
       { label: t('seoCheckShort'), ok: form.shortDescription.replace(/<[^>]*>/g, '').trim().length >= 40 }
     ]
-  }, [form.name, form.shortDescription, form.description, form.focusKeyword, form.seoTitle, form.seoDescription, form.productSlug])
+  }, [form.name, form.shortDescription, form.description, form.focusKeyword, form.seoTitle, form.seoDescription, form.productSlug, i18n.language])
 
   const categoryDepths = useMemo(() => {
     const byId = new Map(allCategories.map(item => [item.id, item]))
