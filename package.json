@@ -21,6 +21,7 @@
     "prepare:icon": "node scripts/prepare-icon.mjs"
   },
   "dependencies": {
+    "@fontsource/vazirmatn": "^5.2.6",
     "i18next": "^25.2.1",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
