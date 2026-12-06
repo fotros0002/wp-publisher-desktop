@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 import {
   Activity, ArrowLeft, BookOpen, Boxes, Check, ChevronDown, CirclePlus, CloudUpload, FileDown, FileUp,
@@ -39,6 +39,7 @@ export default function App() {
   const [drafts,setDrafts]=useState<LocalDraft[]>([]);
   const [queue,setQueue]=useState<QueueJob[]>([]);
   const [health,setHealth]=useState<HealthSample[]>([]);
+  const healthRef=useRef<HealthSample[]>([]);
   const [online,setOnline]=useState(navigator.onLine);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
@@ -64,7 +65,7 @@ export default function App() {
     void (async()=>{
       try {
         const [s,d,q,h]=await Promise.all([loadSites(),Promise.resolve(loadDrafts()),Promise.resolve(loadQueue()),Promise.resolve(loadHealth())]);
-        if(!mounted)return; setSites(s);setDrafts(d);setQueue(q);setHealth(h);if(s[0])setActive(s[0].id);
+        if(!mounted)return; setSites(s);setDrafts(d);setQueue(q);healthRef.current=h;setHealth(h);if(s[0])setActive(s[0].id);
       } catch { if(mounted)msg('بارگذاری اطلاعات محلی ناموفق بود.'); }
     })();
     const update=()=>setOnline(navigator.onLine);
@@ -75,7 +76,7 @@ export default function App() {
   const persistSites=async(next:Site[])=>{setSites(next);await saveSites(next);};
   const persistDrafts=(next:LocalDraft[])=>{setDrafts(next);saveDrafts(next);};
   const persistQueue=(next:QueueJob[])=>{setQueue(next);saveQueue(next);};
-  const addHealth=(sample:HealthSample)=>{const next=[sample,...health].slice(0,500);setHealth(next);saveHealth(next);};
+  const addHealth=(sample:HealthSample)=>{const next=[sample,...healthRef.current].slice(0,500);healthRef.current=next;setHealth(next);saveHealth(next);};
 
   const refreshRemote=async()=>{
     if(!current)return msg('ابتدا یک سایت انتخاب کنید.');
@@ -192,14 +193,14 @@ export default function App() {
   const importBackup=async()=>{
     if(!importFile||!backupPassword)return msg('فایل پشتیبان و رمز آن را انتخاب کنید.');
     try{const data=await decryptBackup(importFile,backupPassword);if(data.format!=='wpp-android-backup-v1')throw new Error('نسخه فایل پشتیبان پشتیبانی نمی‌شود.');
-      for(const [key,value] of Object.entries(data.localMedia||{}))await restoreLocalFile(key,value as any);await persistSites(data.sites||[]);persistDrafts(data.drafts||[]);persistQueue(data.queue||[]);setHealth(data.health||[]);saveHealth(data.health||[]);setActive(data.sites?.[0]?.id||'');msg('بازیابی اطلاعات با موفقیت انجام شد.');
+      for(const [key,value] of Object.entries(data.localMedia||{}))await restoreLocalFile(key,value as any);await persistSites(data.sites||[]);persistDrafts(data.drafts||[]);persistQueue(data.queue||[]);healthRef.current=data.health||[];setHealth(data.health||[]);saveHealth(data.health||[]);setActive(data.sites?.[0]?.id||'');msg('بازیابی اطلاعات با موفقیت انجام شد.');
     }catch(e){msg(e instanceof Error?e.message:'رمز اشتباه است یا فایل آسیب دیده است.');}
   };
 
   const syncOnReconnect=useCallback(()=>{if(navigator.onLine&&queue.length)void processQueue();},[queue,sites]);
   useEffect(()=>{window.addEventListener('online',syncOnReconnect);return()=>window.removeEventListener('online',syncOnReconnect);},[syncOnReconnect]);
   useEffect(()=>{if(online&&queue.length&&sites.length&&!busy)void processQueue();},[online,queue.length,sites.length]);
-  useEffect(()=>{if(!online||!sites.length)return;let cancelled=false;const checkAll=async()=>{for(const site of sites){if(cancelled)break;const result=await testSite(site);const previous=health.find(h=>h.siteId===site.id);addHealth({siteId:site.id,at:Date.now(),...result});if(!result.ok&&previous?.ok){try{const permission=await LocalNotifications.checkPermissions();if(permission.display==='granted')await LocalNotifications.schedule({notifications:[{id:Math.floor(Date.now()%2147483647),title:'WP Publisher · Connection alert',body:site.name+' · '+(result.message||'API unavailable')}]});}catch{}}}};void checkAll();const timer=window.setInterval(()=>void checkAll(),5*60*1000);return()=>{cancelled=true;window.clearInterval(timer);};},[online,sites]);
+  useEffect(()=>{if(!online||!sites.length)return;let cancelled=false;const checkAll=async()=>{for(const site of sites){if(cancelled)break;const result=await testSite(site);const previous=healthRef.current.find(h=>h.siteId===site.id);addHealth({siteId:site.id,at:Date.now(),...result});if(!result.ok&&previous?.ok){try{const permission=await LocalNotifications.checkPermissions();if(permission.display==='granted')await LocalNotifications.schedule({notifications:[{id:Math.floor(Date.now()%2147483647),title:'WP Publisher · Connection alert',body:site.name+' · '+(result.message||'API unavailable')}]});}catch{}}}};void checkAll();const timer=window.setInterval(()=>void checkAll(),5*60*1000);return()=>{cancelled=true;window.clearInterval(timer);};},[online,sites]);
 
   const nav: Array<{id:Tab;label:string;icon:any}>=[
     {id:'home',label:txt('خانه','Home',lang),icon:Home},{id:'sites',label:txt('سایت‌ها','Sites',lang),icon:Globe},
