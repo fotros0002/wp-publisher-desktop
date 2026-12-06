@@ -1,4 +1,4 @@
-import { app, dialog, safeStorage } from 'electron'
+import { dialog, safeStorage } from 'electron'
 import { randomBytes, scryptSync, createCipheriv, createDecipheriv, randomUUID } from 'node:crypto'
 import { readFile, writeFile, stat } from 'node:fs/promises'
 import { getDatabase } from './database'
