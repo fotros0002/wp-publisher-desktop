@@ -123,3 +123,28 @@ export async function decryptBackup(file: File, password: string): Promise<any> 
 export function downloadBlob(blob: Blob, filename: string) {
   const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
 }
+
+const MEDIA_DB = 'wp-publisher-android-local';
+const MEDIA_STORE = 'files';
+function mediaDb(): Promise<IDBDatabase> {
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(MEDIA_DB,1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(MEDIA_STORE))req.result.createObjectStore(MEDIA_STORE);};
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+}
+export async function saveLocalFile(file: File): Promise<string> {
+  const key=crypto.randomUUID();const db=await mediaDb();
+  await new Promise<void>((resolve,reject)=>{const tx=db.transaction(MEDIA_STORE,'readwrite');tx.objectStore(MEDIA_STORE).put({blob:file,name:file.name,type:file.type,lastModified:file.lastModified},key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});
+  db.close();return key;
+}
+export async function readLocalFile(key: string): Promise<File|null> {
+  const db=await mediaDb();
+  const value=await new Promise<any>((resolve,reject)=>{const req=db.transaction(MEDIA_STORE,'readonly').objectStore(MEDIA_STORE).get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  db.close();return value?new File([value.blob],value.name,{type:value.type,lastModified:value.lastModified}):null;
+}
+export async function deleteLocalFile(key: string): Promise<void> {
+  const db=await mediaDb();
+  await new Promise<void>((resolve,reject)=>{const tx=db.transaction(MEDIA_STORE,'readwrite');tx.objectStore(MEDIA_STORE).delete(key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});
+  db.close();
+}
