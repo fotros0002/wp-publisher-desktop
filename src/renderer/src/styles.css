@@ -263,3 +263,39 @@ html,body,#root,button,input,select,textarea{font-family:"Vazirmatn","Segoe UI",
 @media(max-width:650px){.product-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.product-tab{padding:7px 5px;font-size:10px}.seo-workspace{padding:10px}.seo-checklist-heading{align-items:flex-start;flex-direction:column}}
 
 .form-panel .wp-editor-content{min-height:110px;max-height:300px;padding:10px 12px;font-size:12px;line-height:1.8}.form-panel .wp-editor-toolbar{padding:5px;gap:2px}.form-panel .wp-editor-toolbar button{min-width:27px;height:26px}.form-panel .wp-editor-footer{padding:5px 9px;font-size:9px}
+
+
+/* Fixed, collapsible application sidebar */
+.sidebar{position:sticky;top:0;align-self:flex-start;height:100vh;min-height:100vh;overflow-y:auto;overflow-x:hidden;z-index:30;transition:width .2s ease,padding .2s ease}
+.sidebar-topline{display:flex;justify-content:flex-end;align-items:center;min-height:24px;margin:-8px 0 8px}
+.sidebar-toggle{display:grid;place-items:center;width:32px;height:32px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff0b;color:#cbd5e1}
+.sidebar-toggle:hover{background:#ffffff18;color:#fff}
+.brand{display:flex;align-items:center;gap:12px;width:100%;padding:4px 8px 30px;border:0;background:transparent;color:inherit;text-align:start;cursor:pointer}
+.brand:hover .brand-copy strong{color:#c7d2fe}
+.brand-copy{display:block;min-width:0}
+.sidebar.collapsed{width:78px;padding-inline:12px}
+.sidebar.collapsed .sidebar-topline{justify-content:center}
+.sidebar.collapsed .brand{justify-content:center;padding:4px 0 26px}
+.sidebar.collapsed .brand-copy{display:none}
+.sidebar.collapsed .brand-mark{width:46px;height:46px;flex-basis:46px}
+.sidebar.collapsed nav{gap:8px}
+.sidebar.collapsed .nav-item{justify-content:center;padding:12px 8px}
+.sidebar.collapsed .nav-item span{display:none}
+.sidebar.collapsed .sidebar-footer{font-size:0;text-align:center;padding-inline:0}
+.sidebar.collapsed .sidebar-footer .status-dot{margin:0}
+.main-content{flex:1;min-width:0}
+.site-row{flex-wrap:wrap}
+.site-row-actions{flex-wrap:wrap;justify-content:flex-end}
+.site-add-action{padding:7px 9px;font-size:11px;white-space:nowrap}
+.site-add-action span{font-size:11px}
+@media(max-width:900px) and (min-width:651px){.sidebar.collapsed{width:70px}}
+@media(max-width:650px){
+  .sidebar{position:relative;top:auto;align-self:stretch;height:auto;min-height:0;overflow:visible}
+  .sidebar.collapsed{width:100%;padding:12px}
+  .sidebar.collapsed .sidebar-topline{justify-content:flex-end}
+  .sidebar.collapsed .brand{justify-content:flex-start;padding:2px 6px 12px}
+  .sidebar.collapsed .brand-copy{display:block}
+  .sidebar.collapsed .sidebar nav .nav-item span{display:inline}
+  .sidebar.collapsed .nav-item{justify-content:flex-start}
+  .site-row-actions{width:100%;justify-content:flex-start;padding-inline-start:48px}
+}
