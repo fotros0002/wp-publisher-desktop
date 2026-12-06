@@ -236,7 +236,7 @@ export default function App(): JSX.Element {
             <div className="panel-heading"><div><h3>{t('connectedSites')}</h3><p>{t('siteCount', { count: sites.length })}</p></div><button className="icon-button" onClick={() => void loadSites()} title={t('refresh')}><RefreshCw size={17} /></button></div>
             {loading ? <div className="loading-line"><RefreshCw size={17} className="spin" />{t('loading')}</div> :
               sites.length === 0 ? <Empty icon={<Globe2 size={32} />} title={t('noSites')} description={t('noSitesHint')} /> :
-              <div className="site-list">{sites.map(site => <SiteRow key={site.id} site={site} t={t} onDelete={() => void deleteSite(site)} onView={() => setSelectedSite(site)} onEdit={() => void editSite(site)} />)}</div>}
+              <div className="site-list">{sites.map(site => <SiteRow key={site.id} site={site} t={t} onDelete={() => void deleteSite(site)} onView={() => setSelectedSite(site)} onEdit={() => void editSite(site)} onExport={() => void exportBackup([site.id], false)} />)}</div>}
           </section>
         </section>}
 
