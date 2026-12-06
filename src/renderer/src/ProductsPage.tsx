@@ -61,7 +61,7 @@ export default function ProductsPage(): JSX.Element {
   const [credentialRepairBusy, setCredentialRepairBusy] = useState(false)
   const [credentialValues, setCredentialValues] = useState({ username: '', password: '', consumerKey: '', consumerSecret: '' })
   const seoChecks = useMemo(() => {
-    const plain = (form.name + ' ' + form.shortDescription + ' ' + form.description).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\\s+/g, ' ').trim().toLocaleLowerCase()
+    const plain = (form.name + ' ' + form.shortDescription + ' ' + form.description).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().toLocaleLowerCase()
     const keyword = form.focusKeyword.trim().toLocaleLowerCase()
     return [
       { label: 'عنوان محصول وارد شده', ok: form.name.trim().length >= 3 },
