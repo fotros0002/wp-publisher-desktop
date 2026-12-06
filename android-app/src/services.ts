@@ -83,9 +83,9 @@ export async function uploadProductImage(site: Site, file: File, alt = '') {
 }
 export async function toWebp(file: File): Promise<File> {
   if (file.type === 'image/webp' || !file.type.startsWith('image/')) return file;
-  const bitmap = await createImageBitmap(file);
+  let bitmap:ImageBitmap;try{bitmap=await createImageBitmap(file);}catch{return file;}
   const canvas = document.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height;
-  const ctx = canvas.getContext('2d'); if (!ctx) return file;
+  const ctx = canvas.getContext('2d'); if (!ctx) { bitmap.close(); return file; }
   ctx.drawImage(bitmap, 0, 0); bitmap.close();
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.84));
   return blob ? new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type:'image/webp' }) : file;
