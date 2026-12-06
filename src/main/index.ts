@@ -19,6 +19,7 @@ const createWindow = (): void => {
 }
 
 app.whenReady().then(() => {
+  if (process.platform === 'win32') app.setAppUserModelId('com.fotros0002.wp-publisher-desktop')
   getDatabase()
   registerIpcHandlers()
   startBackgroundServices()
