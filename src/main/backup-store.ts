@@ -1,6 +1,6 @@
 import { app, dialog, safeStorage } from 'electron'
 import { randomBytes, scryptSync, createCipheriv, createDecipheriv, randomUUID } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, writeFile, stat } from 'node:fs/promises'
 import { getDatabase } from './database'
 import { z } from 'zod'
 
@@ -70,7 +70,7 @@ export async function exportAccountBackup(input: unknown): Promise<{ canceled: b
   const result = await dialog.showSaveDialog({ title: 'Export WP Publisher backup', defaultPath: `wp-publisher-backup-${new Date().toISOString().slice(0,10)}.wppbackup`,
     filters: [{ name: 'WP Publisher encrypted backup', extensions: ['wppbackup'] }] })
   if (result.canceled || !result.filePath) return { canceled: true, sites: sites.length, profiles: credentialProfiles.length }
-  await writeFile(result.filePath, encryptBackup(payload, options.password), { encoding: 'utf8', flag: 'wx' })
+  await writeFile(result.filePath, encryptBackup(payload, options.password), { encoding: 'utf8' })
   return { canceled: false, path: result.filePath, sites: sites.length, profiles: credentialProfiles.length }
 }
 
@@ -80,8 +80,8 @@ export async function importAccountBackup(input: unknown): Promise<{ canceled: b
   const result = await dialog.showOpenDialog({ title: 'Import WP Publisher backup', properties: ['openFile'],
     filters: [{ name: 'WP Publisher encrypted backup', extensions: ['wppbackup'] }] })
   if (result.canceled || result.filePaths.length === 0) return { canceled: true, importedSites: 0, skippedSites: 0, importedProfiles: 0, skippedProfiles: 0 }
-  const stat = await import('node:fs/promises').then(fs => fs.stat(result.filePaths[0]!))
-  if (stat.size > 10 * 1024 * 1024) throw new Error('Backup file is larger than the 10 MB limit.')
+  const fileInfo = await stat(result.filePaths[0]!)
+  if (fileInfo.size > 10 * 1024 * 1024) throw new Error('Backup file is larger than the 10 MB limit.')
   const raw = await readFile(result.filePaths[0]!, 'utf8')
   const backup = backupSchema.parse(decryptBackup(raw, options.password))
   const db = getDatabase(), now = new Date().toISOString()
