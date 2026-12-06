@@ -7,6 +7,7 @@ import { startBackgroundServices, stopBackgroundServices } from './publishing-en
 const createWindow = (): void => {
   const window = new BrowserWindow({
     width: 1440, height: 900, minWidth: 1024, minHeight: 700, show: false,
+    icon: app.isPackaged ? join(process.resourcesPath, 'icons', 'icon.png') : join(__dirname, '../../build/icons/icon.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: true
