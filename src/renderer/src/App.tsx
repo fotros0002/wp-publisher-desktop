@@ -154,7 +154,7 @@ export default function App(): JSX.Element {
     <div className={isPersian ? 'app-shell rtl' : 'app-shell ltr'} dir={isPersian ? 'rtl' : 'ltr'}>
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark"><Globe2 size={22} /></div>
+          <div className="brand-mark"><img className="brand-logo" src="./assets/wp-publisher-logo.svg" alt="WP Publisher" /></div>
           <div><strong>WP Publisher</strong><small>Desktop 0.1.0 · Beta</small></div>
         </div>
         <nav>{navigation.map(({ key, icon: Icon }) => (
@@ -180,7 +180,7 @@ export default function App(): JSX.Element {
         {active === 'dashboard' && <>
           <section className="welcome-card">
             <div><span className="eyebrow">{t('desktopWorkspace')}</span><h2>{t('welcome')}</h2><p>{t('welcomeDescription')}</p></div>
-            <div className="welcome-icon"><Package size={42} /></div>
+            <div className="welcome-icon"><img className="welcome-logo" src="./assets/wp-publisher-logo.svg" alt="" /></div>
           </section>
           <HealthPanel />
           <section className="panel dashboard-sites">
