@@ -186,6 +186,7 @@ export default function App() {
 
   const syncOnReconnect=useCallback(()=>{if(navigator.onLine&&queue.length)void processQueue();},[queue,sites]);
   useEffect(()=>{window.addEventListener('online',syncOnReconnect);return()=>window.removeEventListener('online',syncOnReconnect);},[syncOnReconnect]);
+  useEffect(()=>{if(online&&queue.length&&sites.length&&!busy)void processQueue();},[online,queue.length,sites.length]);
 
   const nav: Array<{id:Tab;label:string;icon:any}>=[
     {id:'home',label:txt('خانه','Home',lang),icon:Home},{id:'sites',label:txt('سایت‌ها','Sites',lang),icon:Globe},
@@ -221,7 +222,7 @@ export default function App() {
       </section>}
       {tab==='editor'&&<section className="panel page-panel"><div className="panel-head"><h1>{editing.id?txt('ویرایش محصول','Edit product'):txt('محصول جدید','New product')}</h1><button className="icon-btn" onClick={()=>setTab('products')}><X/></button></div>{siteSelect}
         <div className="field"><label>{txt('عنوان محصول','Product title')}</label><input value={editing.name} onChange={e=>updateForm('name',e.target.value)}/></div>
-        <div className="field"><label>{txt('نوع محصول','Product type')}</label><select value={editing.type} onChange={e=>updateForm('type',e.target.value)}><option value="simple">Simple</option><option value="virtual">Virtual</option><option value="downloadable">Downloadable</option><option value="grouped">Grouped</option><option value="external">External</option></select></div>
+        <div className="field"><label>{txt('نوع محصول','Product type')}</label><select value={editing.type} onChange={e=>updateForm('type',e.target.value)}><option value="simple">Simple</option><option value="grouped">Grouped</option><option value="external">External</option><option value="variable">Variable</option></select></div>
         <div className="field"><label>SKU</label><input dir="ltr" value={editing.sku} onChange={e=>updateForm('sku',e.target.value)}/></div>
         <div className="grid-fields"><div className="field"><label>{txt('قیمت عادی','Regular price')}</label><input inputMode="decimal" value={editing.regular_price} onChange={e=>updateForm('regular_price',e.target.value)}/></div><div className="field"><label>{txt('قیمت ویژه','Sale price')}</label><input inputMode="decimal" value={editing.sale_price} onChange={e=>updateForm('sale_price',e.target.value)}/></div></div>
         <div className="field"><label>{txt('توضیحات کوتاه','Short description')}</label><textarea rows={3} value={editing.short_description} onChange={e=>updateForm('short_description',e.target.value)}/></div>
