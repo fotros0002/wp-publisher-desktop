@@ -291,6 +291,7 @@ export default function ProductsPage(): JSX.Element {
   }
 
   const edit = async (product: Product): Promise<void> => {
+    setActiveTab('details')
     setError(''); setSuccess(''); setViewing(null); setImageStats(null); setImagePreviewOpen(false); setImagePreviewSrc('')
     setEditingId(product.id)
     setProductFiles(product.productFiles?.length ? product.productFiles : (product.downloadFilePath ? [{ id: crypto.randomUUID(), fileName: product.downloadFilePath.split(/[\\/]/).pop() || 'download.pdf', localPath: product.downloadFilePath, size: 0, mimeType: 'application/pdf' }] : []))
