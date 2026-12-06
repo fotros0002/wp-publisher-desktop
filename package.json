@@ -60,7 +60,9 @@
           ]
         }
       ],
-      "artifactName": "WP-Publisher-Desktop-Windows-x64-Setup.${ext}"
+      "artifactName": "WP-Publisher-Desktop-Windows-x64-Setup.${ext}",
+      "icon": "build/icons/icon.png",
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
@@ -103,6 +105,13 @@
       ],
       "category": "Utility",
       "artifactName": "WP-Publisher-Desktop-linux-x64.${ext}"
-    }
+    },
+    "icon": "build/icons/icon.png",
+    "extraResources": [
+      {
+        "from": "build/icons/icon.png",
+        "to": "icons/icon.png"
+      }
+    ]
   }
 }
