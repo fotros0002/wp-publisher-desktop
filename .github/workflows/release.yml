@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "package.json"
+      - "scripts/prepare-icon.mjs"
+      - "build/icons/icon.svg"
       - ".github/workflows/release.yml"
   workflow_dispatch:
 
@@ -26,18 +28,34 @@ jobs:
             runner: windows-latest
             args: --win nsis --x64
             artifact: installers-windows-x64
+            artifact-path: |
+              release/*.exe
+              release/*.exe.blockmap
           - name: macos-arm64
             runner: macos-15
             args: --mac dmg zip --arm64
             artifact: installers-macos-arm64
+            artifact-path: |
+              release/*.dmg
+              release/*.zip
+              release/*.blockmap
+              release/latest-mac.yml
           - name: macos-x64
             runner: macos-15-intel
             args: --mac dmg zip --x64
             artifact: installers-macos-x64
+            artifact-path: |
+              release/*.dmg
+              release/*.zip
+              release/*.blockmap
+              release/latest-mac.yml
           - name: linux-x64
             runner: ubuntu-latest
             args: --linux AppImage deb --x64
             artifact: installers-linux-x64
+            artifact-path: |
+              release/*.AppImage
+              release/*.deb
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
@@ -50,13 +68,15 @@ jobs:
         run: npm install
       - name: Build Electron application
         run: npm run build
+      - name: Generate installer icon from approved SVG
+        run: npm run prepare:icon
       - name: Package installers
         run: npx electron-builder ${{ matrix.args }} --publish never
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: release/*
+          path: ${{ matrix.artifact-path }}
           if-no-files-found: error
           retention-days: 14
 
@@ -79,6 +99,7 @@ jobs:
         with:
           pattern: installers-*
           path: release-assets
+          merge-multiple: true
       - name: Publish release and attach installers
         uses: softprops/action-gh-release@v2
         with:
