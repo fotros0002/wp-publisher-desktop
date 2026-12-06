@@ -1,6 +1,6 @@
 {
   "name": "wp-publisher-desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Offline-first bilingual desktop publishing for WordPress and WooCommerce",
   "author": {
@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit",
     "dist:win": "electron-vite build && electron-builder --win nsis --publish never",
     "postinstall": "electron-rebuild -f -w better-sqlite3",
-    "test:unit": "node --test"
+    "test:unit": "node --test",
+    "prepare:icon": "node scripts/prepare-icon.mjs"
   },
   "dependencies": {
     "i18next": "^25.2.1",
@@ -39,7 +40,8 @@
     "typescript": "^5.7.3",
     "vite": "^6.1.0",
     "@types/better-sqlite3": "^7.6.12",
-    "@electron/rebuild": "^3.7.1"
+    "@electron/rebuild": "^3.7.1",
+    "sharp": "^0.33.5"
   },
   "build": {
     "appId": "com.fotros0002.wp-publisher-desktop",
