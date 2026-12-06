@@ -64,14 +64,14 @@ export default function ProductsPage(): JSX.Element {
     const plain = (form.name + ' ' + form.shortDescription + ' ' + form.description).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().toLocaleLowerCase()
     const keyword = form.focusKeyword.trim().toLocaleLowerCase()
     return [
-      { label: 'عنوان محصول وارد شده', ok: form.name.trim().length >= 3 },
-      { label: 'عنوان سئو در بازه پیشنهادی ۳۰ تا ۶۰ نویسه است', ok: form.seoTitle.length >= 30 && form.seoTitle.length <= 60 },
-      { label: 'توضیحات متا در بازه پیشنهادی ۱۲۰ تا ۱۶۰ نویسه است', ok: form.seoDescription.length >= 120 && form.seoDescription.length <= 160 },
-      { label: 'کلمه کلیدی کانونی تعیین شده است', ok: Boolean(keyword) },
-      { label: 'کلمه کلیدی در عنوان سئو دیده می‌شود', ok: Boolean(keyword) && form.seoTitle.toLocaleLowerCase().includes(keyword) },
-      { label: 'کلمه کلیدی در متن محصول دیده می‌شود', ok: Boolean(keyword) && plain.includes(keyword) },
-      { label: 'نامک محصول وارد شده است', ok: Boolean(form.productSlug.trim()) },
-      { label: 'محصول توضیح کوتاه دارد', ok: form.shortDescription.replace(/<[^>]*>/g, '').trim().length >= 40 }
+      { label: t('seoCheckName'), ok: form.name.trim().length >= 3 },
+      { label: t('seoCheckTitle'), ok: form.seoTitle.length >= 30 && form.seoTitle.length <= 60 },
+      { label: t('seoCheckDescription'), ok: form.seoDescription.length >= 120 && form.seoDescription.length <= 160 },
+      { label: t('seoCheckKeyword'), ok: Boolean(keyword) },
+      { label: t('seoCheckKeywordTitle'), ok: Boolean(keyword) && form.seoTitle.toLocaleLowerCase().includes(keyword) },
+      { label: t('seoCheckKeywordContent'), ok: Boolean(keyword) && plain.includes(keyword) },
+      { label: t('seoCheckSlug'), ok: Boolean(form.productSlug.trim()) },
+      { label: t('seoCheckShort'), ok: form.shortDescription.replace(/<[^>]*>/g, '').trim().length >= 40 }
     ]
   }, [form.name, form.shortDescription, form.description, form.focusKeyword, form.seoTitle, form.seoDescription, form.productSlug])
 
