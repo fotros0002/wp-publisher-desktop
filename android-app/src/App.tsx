@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SecureStorage } from '@aparajita/capacitor-secure-storage';
-import { Preferences } from '@capacitor/preferences';
 import { Activity, ArrowDownToLine, BookOpen, Boxes, CirclePlus, Cloud, Globe, Home, LoaderCircle, LogOut, Package, RefreshCw, Save, Send, Settings, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
 
 type Site = { id: string; name: string; url: string; username: string; password: string; kind: 'woocommerce' | 'wordpress' };
@@ -10,13 +9,11 @@ const SITES_KEY = 'wp-publisher-sites-v1';
 const DRAFTS_KEY = 'wp-publisher-drafts-v1';
 
 async function readSecure<T>(key: string, fallback: T): Promise<T> {
-  try { const raw = await SecureStorage.get({ key }); return raw ? JSON.parse(raw) as T : fallback; }
-  catch { const { value } = await Preferences.get({ key }); return value ? JSON.parse(value) as T : fallback; }
+  const value = await SecureStorage.get(key);
+  return value == null ? fallback : value as T;
 }
 async function writeSecure(key: string, value: unknown) {
-  const raw = JSON.stringify(value);
-  try { await SecureStorage.set({ key, value: raw }); }
-  catch { await Preferences.set({ key, value: raw }); }
+  await SecureStorage.set(key, value as any);
 }
 const normalizeUrl = (s: string) => s.trim().replace(/\/+$/, '');
 const authHeader = (site: Site) => 'Basic ' + btoa(unescape(encodeURIComponent(site.username + ':' + site.password)));
