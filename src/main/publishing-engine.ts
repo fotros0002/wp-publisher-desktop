@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { getDatabase } from './database'
+import { notifyApp } from './notifications'
 
 type JobRow = {
   id: string; product_id: string; site_id: string; status: string; attempts: number
@@ -17,13 +18,16 @@ let healthTimer: NodeJS.Timeout | undefined
 let running = false
 let healthRunning = false
 let internetReachable = net.isOnline()
+let lastQueueStartNotice = 0
 
 async function probeInternet(): Promise<boolean> {
-  if (!net.isOnline()) { internetReachable = false; return false }
+  const previous = internetReachable
+  if (!net.isOnline()) { internetReachable = false; if (previous) notifyApp({ type: 'warning', title: 'Internet connection lost', message: 'Publishing queue is paused until the connection returns.' }); return false }
   try {
     const response = await fetch('https://connectivitycheck.gstatic.com/generate_204', { signal: AbortSignal.timeout(5000), redirect: 'error' })
     internetReachable = response.status === 204 || response.ok
   } catch { internetReachable = false }
+  if (previous !== internetReachable) notifyApp({ type: internetReachable ? 'success' : 'warning', title: internetReachable ? 'Internet connected' : 'Internet unavailable', message: internetReachable ? 'The publishing queue can resume.' : 'The publishing queue is waiting for internet.' })
   return internetReachable
 }
 
@@ -56,6 +60,14 @@ function updateJob(id: string, status: string, error = '', extra: { remoteId?: s
     db.prepare("UPDATE products SET status = 'needs_attention', updated_at = ? WHERE id = (SELECT product_id FROM publishing_jobs WHERE id = ?)").run(now, id)
   } else {
     db.prepare("UPDATE products SET status = 'queued', updated_at = ? WHERE id = (SELECT product_id FROM publishing_jobs WHERE id = ?)").run(now, id)
+  }
+  if (['published', 'needs_attention', 'retry_wait'].includes(status)) {
+    const item = db.prepare('SELECT p.name AS product, s.name AS site FROM publishing_jobs j JOIN products p ON p.id=j.product_id JOIN sites s ON s.id=j.site_id WHERE j.id=?').get(id) as { product: string; site: string } | undefined
+    if (item) {
+      if (status === 'published') notifyApp({ type: 'success', title: 'Product published', message: item.product + ' was published to ' + item.site + '.' })
+      else if (status === 'needs_attention') notifyApp({ type: 'error', title: 'Publishing needs attention', message: item.product + ' on ' + item.site + ': ' + error.slice(0, 180) })
+      else notifyApp({ type: 'warning', title: 'Publishing will retry', message: item.product + ' on ' + item.site + ': ' + error.slice(0, 180) }, false)
+    }
   }
 }
 
@@ -260,12 +272,19 @@ async function productPayload(row: JobRow, sku: string): Promise<Record<string, 
 export async function processPublishingQueue(): Promise<void> {
   if (running) return
   if (!net.isOnline()) {
+    const previous = internetReachable
+    internetReachable = false
+    if (previous) notifyApp({ type: 'warning', title: 'Internet connection lost', message: 'Publishing queue is paused until the connection returns.' })
     const now = new Date().toISOString()
     getDatabase().prepare("UPDATE publishing_jobs SET status='paused_offline', next_attempt_at=NULL, updated_at=? WHERE status IN ('queued','retry_wait')").run(now)
     return
   }
   running = true
   try {
+    if (Date.now() - lastQueueStartNotice > 5 * 60 * 1000) {
+      const pending = getDatabase().prepare("SELECT COUNT(*) AS count FROM publishing_jobs WHERE status IN ('queued','retry_wait','paused_offline')").get() as { count: number }
+      if (pending.count > 0) { lastQueueStartNotice = Date.now(); notifyApp({ type: 'info', title: 'Publishing queue is running', message: pending.count + ' item(s) are waiting to be sent.' }, false) }
+    }
     const db = getDatabase()
     // Recover jobs left in "publishing" after an app crash; reconciliation runs before any new POST.
     db.prepare("UPDATE publishing_jobs SET status = 'retry_wait', next_attempt_at = ?, last_error = 'Recovered after application restart.', updated_at = ? WHERE status = 'publishing'")
