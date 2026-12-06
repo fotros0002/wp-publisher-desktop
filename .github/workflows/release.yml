@@ -157,7 +157,9 @@ jobs:
           fail_on_unmatched_files: true
           files: release-assets/**/*
           body: |
-            Installers for Windows, macOS (Intel and Apple Silicon), Linux, and Android.\n\n            Android is distributed as a debug-signed APK for direct installation/testing. A Play Store release needs a separately configured release signing key.
+            Installers for Windows, macOS (Intel and Apple Silicon), Linux, and Android.
+
+            Android is distributed as a debug-signed APK for direct installation/testing. A Play Store release needs a separately configured release signing key.
 
             **Security note:** Windows and macOS binaries are currently unsigned; macOS builds are not notarized. The operating system may display a security warning.
 
