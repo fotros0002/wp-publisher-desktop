@@ -9,7 +9,7 @@ type JobRow = {
   id: string; product_id: string; site_id: string; status: string; attempts: number
   name: string; description: string; short_description: string; sku: string
   regular_price: string; sale_price: string; is_virtual: number; is_downloadable: number
-  category_ids_json: string; image_url: string; download_file_path: string; download_media_url: string; product_files_json: string; remote_product_id: string
+  category_ids_json: string; image_url: string; seo_title: string; seo_description: string; focus_keyword: string; product_slug: string; download_file_path: string; download_media_url: string; product_files_json: string; remote_product_id: string
   url: string; credentials_encrypted: string; next_attempt_at: string | null
 }
 
@@ -265,7 +265,13 @@ async function productPayload(row: JobRow, sku: string): Promise<Record<string, 
     downloads,
     categories: categoryIds.map(id => ({ id })),
     images: imageUrl ? [{ src: imageUrl }] : [],
-    meta_data: [{ key: '_wp_publisher_job_id', value: row.id }]
+    ...(row.product_slug ? { slug: row.product_slug } : {}),
+    meta_data: [
+      { key: '_wp_publisher_job_id', value: row.id },
+      ...(row.seo_title ? [{ key: '_yoast_wpseo_title', value: row.seo_title }, { key: 'rank_math_title', value: row.seo_title }] : []),
+      ...(row.seo_description ? [{ key: '_yoast_wpseo_metadesc', value: row.seo_description }, { key: 'rank_math_description', value: row.seo_description }] : []),
+      ...(row.focus_keyword ? [{ key: '_yoast_wpseo_focuskw', value: row.focus_keyword }, { key: 'rank_math_focus_keyword', value: row.focus_keyword }] : [])
+    ]
   }
 }
 
@@ -292,7 +298,7 @@ export async function processPublishingQueue(): Promise<void> {
     const rows = db.prepare(`
       SELECT j.id, j.product_id, j.site_id, j.status, j.attempts, j.remote_product_id, j.next_attempt_at,
         p.name, p.description, p.short_description, p.sku, p.regular_price, p.sale_price,
-        p.is_virtual, p.is_downloadable, p.category_ids_json, p.image_url, p.download_file_path, p.download_media_url, p.product_files_json,
+        p.is_virtual, p.is_downloadable, p.category_ids_json, p.image_url, p.seo_title, p.seo_description, p.focus_keyword, p.product_slug, p.download_file_path, p.download_media_url, p.product_files_json,
         s.url, s.credentials_encrypted
       FROM publishing_jobs j JOIN products p ON p.id = j.product_id
       JOIN sites s ON s.id = j.site_id
