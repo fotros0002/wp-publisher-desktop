@@ -10,10 +10,9 @@
     "cap:sync": "cap sync android"
   },
   "dependencies": {
-    "@aparajita/capacitor-secure-storage": "^7.0.1",
+    "@aparajita/capacitor-secure-storage": "^7.1.6",
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
-    "@capacitor/preferences": "^7.0.2",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
