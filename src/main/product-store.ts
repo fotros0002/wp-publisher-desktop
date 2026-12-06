@@ -20,13 +20,15 @@ const productSchema = z.object({
   seoTitle: z.string().trim().max(200).default(''),
   seoDescription: z.string().trim().max(320).default(''),
   focusKeyword: z.string().trim().max(100).default(''),
-  productSlug: z.string().trim().max(200).default('')
+  productSlug: z.string().trim().max(200).default(''),
+  productTags: z.string().trim().max(1000).default(''),
+  seoPlugin: z.enum(['both', 'yoast', 'rank_math', 'none']).default('both')
 }).strict()
 
 export type ProductSummary = {
   id: string; siteId: string; siteName: string; name: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
-  downloadFilePath: string; productFiles: Array<{ id: string; fileName: string; localPath: string; size: number; mimeType: string; remoteUrl?: string }>; imageUrl: string; description: string; shortDescription: string; categoryIds: number[]; seoTitle: string; seoDescription: string; focusKeyword: string; productSlug: string; status: string; createdAt: string; updatedAt: string
+  downloadFilePath: string; productFiles: Array<{ id: string; fileName: string; localPath: string; size: number; mimeType: string; remoteUrl?: string }>; imageUrl: string; description: string; shortDescription: string; categoryIds: number[]; seoTitle: string; seoDescription: string; focusKeyword: string; productSlug: string; productTags: string; seoPlugin: string; status: string; createdAt: string; updatedAt: string
 }
 
 function mapProduct(row: Record<string, unknown>): ProductSummary {
@@ -35,7 +37,7 @@ function mapProduct(row: Record<string, unknown>): ProductSummary {
     name: String(row.name), sku: String(row.sku), regularPrice: String(row.regular_price),
     salePrice: String(row.sale_price), isVirtual: Boolean(row.is_virtual),
     isDownloadable: Boolean(row.is_downloadable), downloadFilePath: String(row.download_file_path), productFiles: JSON.parse(String(row.product_files_json || '[]')) as ProductSummary['productFiles'], imageUrl: String(row.image_url || ''), seoTitle: String(row.seo_title || ''), seoDescription: String(row.seo_description || ''),
-    focusKeyword: String(row.focus_keyword || ''), productSlug: String(row.product_slug || ''),
+    focusKeyword: String(row.focus_keyword || ''), productSlug: String(row.product_slug || ''), productTags: String(row.product_tags || ''), seoPlugin: String(row.seo_plugin || 'both'),
     description: String(row.description || ''), shortDescription: String(row.short_description || ''),
     categoryIds: JSON.parse(String(row.category_ids_json || '[]')) as number[],
     status: String(row.display_status || row.status), createdAt: String(row.created_at), updatedAt: String(row.updated_at)
@@ -74,13 +76,13 @@ export function saveProduct(input: unknown): ProductSummary {
         is_downloadable=@isDownloadable, download_file_path=@downloadFilePath, product_files_json=@productFiles,
         download_media_url=CASE WHEN download_file_path <> @downloadFilePath THEN '' ELSE download_media_url END,
         category_ids_json=@categoryIds, image_url=@imageUrl, seo_title=@seoTitle, seo_description=@seoDescription,
-        focus_keyword=@focusKeyword, product_slug=@productSlug, updated_at=@now WHERE id=@id`).run({
+        focus_keyword=@focusKeyword, product_slug=@productSlug, product_tags=@productTags, seo_plugin=@seoPlugin, updated_at=@now WHERE id=@id`).run({
         id: product.id, name: product.name, description: product.description, shortDescription: product.shortDescription,
         sku: product.sku, regularPrice: product.regularPrice, salePrice: product.salePrice,
         isVirtual: product.isVirtual ? 1 : 0, isDownloadable: product.isDownloadable ? 1 : 0,
         downloadFilePath: product.downloadFilePath, productFiles: JSON.stringify(product.productFiles), categoryIds: JSON.stringify(product.categoryIds),
         imageUrl: product.imageUrl, seoTitle: product.seoTitle, seoDescription: product.seoDescription,
-        focusKeyword: product.focusKeyword, productSlug: product.productSlug, now
+        focusKeyword: product.focusKeyword, productSlug: product.productSlug, productTags: product.productTags, seoPlugin: product.seoPlugin, now
       })
       if (job && ['published', 'needs_attention', 'retry_wait', 'paused_offline'].includes(job.status)) {
         db.prepare("UPDATE publishing_jobs SET status='queued', attempts=0, last_error='', next_attempt_at=NULL, updated_at=? WHERE id=?").run(now, job.id)
@@ -100,10 +102,10 @@ export function saveProduct(input: unknown): ProductSummary {
   db.prepare(`
     INSERT INTO products (
       id, site_id, name, description, short_description, sku, regular_price, sale_price,
-      is_virtual, is_downloadable, download_file_path, product_files_json, category_ids_json, image_url, seo_title, seo_description, focus_keyword, product_slug, status, created_at, updated_at
+      is_virtual, is_downloadable, download_file_path, product_files_json, category_ids_json, image_url, seo_title, seo_description, focus_keyword, product_slug, product_tags, seo_plugin, status, created_at, updated_at
     ) VALUES (
       @id, @siteId, @name, @description, @shortDescription, @sku, @regularPrice, @salePrice,
-      @isVirtual, @isDownloadable, @downloadFilePath, @productFiles, @categoryIds, @imageUrl, @seoTitle, @seoDescription, @focusKeyword, @productSlug, 'draft', @now, @now
+      @isVirtual, @isDownloadable, @downloadFilePath, @productFiles, @categoryIds, @imageUrl, @seoTitle, @seoDescription, @focusKeyword, @productSlug, @productTags, @seoPlugin, 'draft', @now, @now
     )
   `).run({
     id, siteId: product.siteId, name: product.name, description: product.description,
@@ -111,7 +113,7 @@ export function saveProduct(input: unknown): ProductSummary {
     regularPrice: product.regularPrice, salePrice: product.salePrice,
     isVirtual: product.isVirtual ? 1 : 0, isDownloadable: product.isDownloadable ? 1 : 0,
     downloadFilePath: product.downloadFilePath, productFiles: JSON.stringify(product.productFiles), categoryIds: JSON.stringify(product.categoryIds), imageUrl: product.imageUrl, seoTitle: product.seoTitle, seoDescription: product.seoDescription,
-    focusKeyword: product.focusKeyword, productSlug: product.productSlug, now
+    focusKeyword: product.focusKeyword, productSlug: product.productSlug, productTags: product.productTags, seoPlugin: product.seoPlugin, now
   })
   db.prepare(`INSERT INTO publishing_jobs (id, product_id, site_id, status, created_at, updated_at)
     VALUES (?, ?, ?, 'queued', ?, ?)`).run(randomUUID(), id, product.siteId, now, now)
