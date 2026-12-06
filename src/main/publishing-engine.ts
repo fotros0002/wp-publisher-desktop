@@ -66,7 +66,7 @@ function updateJob(id: string, status: string, error = '', extra: { remoteId?: s
     if (item) {
       if (status === 'published') notifyApp({ type: 'success', title: 'Product published', message: item.product + ' was published to ' + item.site + '.' })
       else if (status === 'needs_attention') notifyApp({ type: 'error', title: 'Publishing needs attention', message: item.product + ' on ' + item.site + ': ' + error.slice(0, 180) })
-      else notifyApp({ type: 'warning', title: 'Publishing will retry', message: item.product + ' on ' + item.site + ': ' + error.slice(0, 180) }, false)
+      else notifyApp({ type: 'warning', title: 'Publishing will retry', message: item.product + ' on ' + item.site + ': ' + error.slice(0, 180) })
     }
   }
 }
