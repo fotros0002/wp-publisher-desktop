@@ -9,7 +9,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import {
   api, categoriesPath, createTaxonomy, decryptBackup, downloadBlob, encryptedBackup, loadDrafts,
   loadHealth, loadQueue, loadSites, listCategories, listProducts, listTags, normalizeUrl, postsPath,
-  productsPath, saveDrafts, saveProduct, saveQueue, saveSites, saveHealth, testSite, uploadMedia, uploadProductImage,
+  productsPath, saveDrafts, saveProduct, saveQueue, saveSites, saveHealth, testSite, uploadMedia, uploadProductImage, saveLocalFile, readLocalFile, deleteLocalFile,
   type HealthSample, type LocalDraft, type Product, type QueueJob, type Site, type Taxonomy
 } from './services';
 import './style.css';
@@ -119,15 +119,19 @@ export default function App() {
     if(!current)return msg('ابتدا سایت مقصد را انتخاب کنید.');
     if(!editing.name.trim())return msg('عنوان محصول الزامی است.');
     const payload:any={name:editing.name,type:editing.type,status:editing.status,regular_price:editing.regular_price,sale_price:editing.sale_price,sku:editing.sku,description:editing.description,short_description:editing.short_description,virtual:editing.virtual,downloadable:editing.downloadable,categories:editing.categories.map(id=>({id})),tags:editing.tags.map(id=>({id})),images:editing.images.map(x=>({id:x.id})),slug:editing.slug,meta_data:[{key:'_yoast_wpseo_title',value:editing.seoTitle},{key:'_yoast_wpseo_metadesc',value:editing.seoDescription},{key:'_yoast_wpseo_focuskw',value:editing.focusKeyword},{key:'rank_math_title',value:editing.seoTitle},{key:'rank_math_description',value:editing.seoDescription},{key:'rank_math_focus_keyword',value:editing.focusKeyword}]};
-    const draft:LocalDraft={id:id(),siteId:current.id,type:'product',title:editing.name,content:editing.description,payload:{...payload,existingId:editing.id},createdAt:Date.now(),updatedAt:Date.now()};
-    if(!online){persistDrafts([draft,...drafts]);const job:QueueJob={id:id(),siteId:current.id,type:'product',payload:{...payload,existingId:editing.id},title:editing.name,createdAt:Date.now(),attempts:0};persistQueue([job,...queue]);setTab('queue');return msg('محصول به‌صورت محلی ذخیره و در صف انتشار ثبت شد.');}
+    const localImageKeys=await Promise.all(selectedFiles.map(saveLocalFile));
+    const localAttachmentKeys=await Promise.all(attachmentFiles.map(saveLocalFile));
+    const jobPayload={...payload,existingId:editing.id,__localImageKeys:localImageKeys,__localAttachmentKeys:localAttachmentKeys};
+    const draft:LocalDraft={id:id(),siteId:current.id,type:'product',title:editing.name,content:editing.description,payload:jobPayload,createdAt:Date.now(),updatedAt:Date.now()};
+    if(!online){persistDrafts([draft,...drafts]);const job:QueueJob={id:id(),siteId:current.id,type:'product',payload:jobPayload,title:editing.name,createdAt:Date.now(),attempts:0};persistQueue([job,...queue]);setTab('queue');return msg('محصول و فایل‌های رسانه‌ای آن به‌صورت محلی ذخیره و در صف انتشار ثبت شدند.');}
     setBusy(true);
     try{
-      for(const file of selectedFiles){const uploaded=await uploadProductImage(current,file,editing.name);payload.images.push({id:uploaded.id});}
-      if(attachmentFiles.length){const downloads=[] as Array<{name:string;file:string}>;for(const file of attachmentFiles){const uploaded=await uploadMedia(current,file);downloads.push({name:file.name,file:uploaded.source_url});}payload.downloads=downloads;}
+      for(const key of localImageKeys){const file=await readLocalFile(key);if(file){const uploaded=await uploadProductImage(current,file,editing.name);payload.images.push({id:uploaded.id});}}
+      if(localAttachmentKeys.length){const downloads=[] as Array<{name:string;file:string}>;for(const key of localAttachmentKeys){const file=await readLocalFile(key);if(file){const uploaded=await uploadMedia(current,file);downloads.push({name:file.name,file:uploaded.source_url});}}payload.downloads=downloads;}
       await saveProduct(current,payload,editing.id);
+      await Promise.all([...localImageKeys,...localAttachmentKeys].map(deleteLocalFile));
       msg(editing.id?'محصول به‌روزرسانی شد.':'محصول ایجاد شد.');setTab('products');await refreshRemote();
-    }catch(e){const job:QueueJob={id:id(),siteId:current.id,type:'product',payload:{...payload,existingId:editing.id},title:editing.name,createdAt:Date.now(),attempts:0,lastError:e instanceof Error?e.message:'خطا'};persistQueue([job,...queue]);msg('ارتباط با سایت برقرار نشد؛ عملیات در صف انتشار ذخیره شد.');setTab('queue');}
+    }catch(e){const job:QueueJob={id:id(),siteId:current.id,type:'product',payload:jobPayload,title:editing.name,createdAt:Date.now(),attempts:0,lastError:e instanceof Error?e.message:'خطا'};persistQueue([job,...queue]);msg('ارتباط با سایت برقرار نشد؛ محصول و فایل‌های رسانه‌ای برای تلاش مجدد در صف باقی ماندند.');setTab('queue');}
     finally{setBusy(false);}
   };
 
@@ -149,8 +153,14 @@ export default function App() {
       const site=sites.find(s=>s.id===job.siteId);if(!site)continue;
       try{
         const payload={...job.payload};const existingId=Number(payload.existingId||0);delete payload.existingId;
-        if(job.type==='product')await api(site,productsPath+(existingId?'/'+existingId:''),{method:existingId?'PUT':'POST',body:JSON.stringify(payload)});
-        else await api(site,postsPath,{method:'POST',body:JSON.stringify(payload)});
+        const imageKeys=Array.isArray(payload.__localImageKeys)?payload.__localImageKeys as string[]:[];delete payload.__localImageKeys;
+        const attachmentKeys=Array.isArray(payload.__localAttachmentKeys)?payload.__localAttachmentKeys as string[]:[];delete payload.__localAttachmentKeys;
+        if(job.type==='product'){
+          for(const key of imageKeys){const file=await readLocalFile(key);if(file){const uploaded=await uploadProductImage(site,file,job.title);(payload.images as any[]).push({id:uploaded.id});}}
+          if(attachmentKeys.length){const downloads=[] as Array<{name:string;file:string}>;for(const key of attachmentKeys){const file=await readLocalFile(key);if(file){const uploaded=await uploadMedia(site,file);downloads.push({name:file.name,file:uploaded.source_url});}}payload.downloads=downloads;}
+          await api(site,productsPath+(existingId?'/'+existingId:''),{method:existingId?'PUT':'POST',body:JSON.stringify(payload)});
+        } else await api(site,postsPath,{method:'POST',body:JSON.stringify(payload)});
+        await Promise.all([...imageKeys,...attachmentKeys].map(deleteLocalFile));
         pending=pending.filter(x=>x.id!==job.id);sent++;
       }catch(e){pending=pending.map(x=>x.id===job.id?{...x,attempts:x.attempts+1,lastError:e instanceof Error?e.message:'خطای نامشخص'}:x);}
     }
