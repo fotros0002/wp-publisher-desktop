@@ -1,4 +1,4 @@
-<div align="center">
+<div align="center">\n\n<img src="docs/assets/logo.svg" alt="WP Publisher logo" width="112">
 
 # WP Publisher Desktop
 
