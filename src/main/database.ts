@@ -106,6 +106,7 @@ export function getDatabase(): Database.Database {
   if (!productColumns.some(column => column.name === 'product_slug')) database.exec("ALTER TABLE products ADD COLUMN product_slug TEXT NOT NULL DEFAULT ''")
   if (!productColumns.some(column => column.name === 'product_tags')) database.exec("ALTER TABLE products ADD COLUMN product_tags TEXT NOT NULL DEFAULT ''")
   if (!productColumns.some(column => column.name === 'seo_plugin')) database.exec("ALTER TABLE products ADD COLUMN seo_plugin TEXT NOT NULL DEFAULT 'both'")
+  database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(10)
 
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(1)
   database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(2)
