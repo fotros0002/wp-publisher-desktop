@@ -23,10 +23,10 @@ export type Product = {
 export type Taxonomy = { id: number; name: string; parent?: number; slug?: string };
 const PREFIX = 'wpp.android.v2.';
 const secureGet = async <T,>(key: string, fallback: T): Promise<T> => {
-  try { const v = await SecureStorage.get(PREFIX + key); return (v == null ? fallback : v) as T; }
+  try { const v = await SecureStorage.get(PREFIX + key); if(v==null)return fallback; if(typeof v==='string'){try{return JSON.parse(v) as T;}catch{return fallback;}} return v as T; }
   catch { return fallback; }
 };
-const secureSet = async (key: string, value: unknown) => SecureStorage.set(PREFIX + key, value as any);
+const secureSet = async (key: string, value: unknown) => SecureStorage.set(PREFIX + key, JSON.stringify(value));
 export const loadSites = () => secureGet<Site[]>('sites', []);
 export const saveSites = (sites: Site[]) => secureSet('sites', sites);
 const localGet = <T,>(key: string, fallback: T): T => {
