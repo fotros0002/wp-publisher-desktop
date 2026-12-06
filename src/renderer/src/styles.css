@@ -261,3 +261,5 @@ html,body,#root,button,input,select,textarea{font-family:"Vazirmatn","Segoe UI",
 .seo-help-links a{color:#4d49b4;font-size:11px;text-decoration:none}
 .seo-help-links a:hover{text-decoration:underline}
 @media(max-width:650px){.product-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.product-tab{padding:7px 5px;font-size:10px}.seo-workspace{padding:10px}.seo-checklist-heading{align-items:flex-start;flex-direction:column}}
+
+.form-panel .wp-editor-content{min-height:110px;max-height:300px;padding:10px 12px;font-size:12px;line-height:1.8}.form-panel .wp-editor-toolbar{padding:5px;gap:2px}.form-panel .wp-editor-toolbar button{min-width:27px;height:26px}.form-panel .wp-editor-footer{padding:5px 9px;font-size:9px}
