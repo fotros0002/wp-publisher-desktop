@@ -60,7 +60,9 @@
           ]
         }
       ],
-      "artifactName": "WP-Publisher-Desktop-Windows-x64-Setup.${ext}"
+      "artifactName": "WP-Publisher-Desktop-Windows-x64-Setup.${ext}",
+      "icon": "build/icons/icon.png",
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
