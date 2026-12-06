@@ -148,3 +148,15 @@ export async function deleteLocalFile(key: string): Promise<void> {
   await new Promise<void>((resolve,reject)=>{const tx=db.transaction(MEDIA_STORE,'readwrite');tx.objectStore(MEDIA_STORE).delete(key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});
   db.close();
 }
+
+export async function exportLocalFile(key: string): Promise<{name:string;type:string;data:string}|null> {
+  const file=await readLocalFile(key);if(!file)return null;
+  const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  return {name:file.name,type:file.type,data:btoa(binary)};
+}
+export async function restoreLocalFile(key: string, value:{name:string;type:string;data:string}): Promise<void> {
+  const binary=atob(value.data);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  const file=new File([bytes],value.name,{type:value.type});const db=await mediaDb();
+  await new Promise<void>((resolve,reject)=>{const tx=db.transaction(MEDIA_STORE,'readwrite');tx.objectStore(MEDIA_STORE).put({blob:file,name:file.name,type:file.type,lastModified:file.lastModified},key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});
+  db.close();
+}
