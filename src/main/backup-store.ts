@@ -19,6 +19,16 @@ const backupSchema = z.object({
   }).strict()).max(500)
 }).strict()
 
+function normalizeImportedUrl(value: string): string {
+  const parsed = new URL(value)
+  if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Backup contains an unsupported website protocol.')
+  if (parsed.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) {
+    throw new Error('Backup contains an insecure HTTP website address.')
+  }
+  if (parsed.username || parsed.password) throw new Error('Backup website addresses must not contain embedded credentials.')
+  return parsed.toString().replace(/\/$/, '')
+}
+
 function deriveKey(password: string, salt: Buffer): Buffer {
   return scryptSync(password, salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 })
 }
@@ -88,7 +98,8 @@ export async function importAccountBackup(input: unknown): Promise<{ canceled: b
   let importedSites = 0, skippedSites = 0, importedProfiles = 0, skippedProfiles = 0
   const transaction = db.transaction(() => {
     for (const site of backup.sites) {
-      const existing = db.prepare('SELECT id FROM sites WHERE lower(url)=lower(?)').get(site.url)
+      const url = normalizeImportedUrl(site.url)
+      const existing = db.prepare('SELECT id FROM sites WHERE lower(url)=lower(?)').get(url)
       if (existing && options.conflict === 'skip') { skippedSites++; continue }
       const encrypted = safeStorage.encryptString(JSON.stringify({
         username: site.credentials.username, password: site.credentials.password,
@@ -99,7 +110,7 @@ export async function importAccountBackup(input: unknown): Promise<{ canceled: b
           .run(site.name, site.platform, encrypted, now, String((existing as {id:string}).id))
       } else {
         db.prepare('INSERT INTO sites (id,name,url,platform,credentials_encrypted,created_at,updated_at) VALUES (?,?,?,?,?,?,?)')
-          .run(randomUUID(), site.name, site.url, site.platform, encrypted, now, now)
+          .run(randomUUID(), site.name, url, site.platform, encrypted, now, now)
       }
       importedSites++
     }
