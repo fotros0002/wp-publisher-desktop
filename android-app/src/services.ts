@@ -93,7 +93,7 @@ export async function toWebp(file: File): Promise<File> {
 export async function testSite(site: Site) {
   const start = performance.now();
   try {
-    if (site.platform === 'woocommerce') await api(site, '/wp-json/wc/v3/system_status? per_page=1'.replace(' ', ''));
+    if (site.platform === 'woocommerce') await api(site, '/wp-json/wc/v3/products?per_page=1');
     else await api(site, '/wp-json/wp/v2/users/me?context=edit');
     return { ok:true, latencyMs:Math.round(performance.now()-start), message:'API reachable' };
   } catch (e) { return { ok:false, latencyMs:Math.round(performance.now()-start), message:e instanceof Error ? e.message : 'Connection failed' }; }
