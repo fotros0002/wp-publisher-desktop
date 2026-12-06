@@ -104,6 +104,12 @@ export default function App(): JSX.Element {
     document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr'
   }
   const credentials = (): SiteForm => form
+  const siteAdminUrl = (path: string): string => {
+    try {
+      const base = form.url.trim().endsWith('/') ? form.url.trim() : `${form.url.trim()}/`
+      return new URL(path, base).toString()
+    } catch { return '#' }
+  }
   const sitePayload = () => ({
     name: form.name.trim(), url: form.url.trim(), platform: form.platform,
     credentials: { username: form.username.trim(), password: form.password,
@@ -229,6 +235,20 @@ export default function App(): JSX.Element {
                 <label className="full-field">{t('platform')}<select value={form.platform} onChange={e => setForm({ ...form, platform: e.target.value as Platform })}><option value="woocommerce">WooCommerce</option><option value="wordpress">WordPress</option></select></label>
               </div>}
               {wizardStep === 1 && <div className="form-grid">
+                <section className="credential-guide full-field" aria-labelledby="credential-guide-title">
+                  <div className="credential-guide-heading"><BookOpen size={20}/><div><h4 id="credential-guide-title">{t('credentialGuideTitle')}</h4><p>{t('credentialGuideIntro')}</p></div></div>
+                  <article className="credential-guide-card">
+                    <h5>{t('wpGuideTitle')}</h5>
+                    <ol><li>{t('wpGuideStep1')}</li><li>{t('wpGuideStep2')}</li><li>{t('wpGuideStep3')}</li><li>{t('wpGuideStep4')}</li></ol>
+                    <a className="credential-guide-link" href={siteAdminUrl('wp-admin/profile.php#application-passwords-section')} target="_blank" rel="noreferrer"><ExternalLink size={15}/>{t('wpGuideOpenButton')}</a>
+                  </article>
+                  {form.platform === 'woocommerce' && <article className="credential-guide-card">
+                    <h5>{t('wooGuideTitle')}</h5>
+                    <ol><li>{t('wooGuideStep1')}</li><li>{t('wooGuideStep2')}</li><li>{t('wooGuideStep3')}</li><li>{t('wooGuideStep4')}</li><li>{t('wooGuideStep5')}</li></ol>
+                    <a className="credential-guide-link" href={siteAdminUrl('wp-admin/admin.php?page=wc-settings&tab=advanced&section=keys')} target="_blank" rel="noreferrer"><ExternalLink size={15}/>{t('wooGuideOpenButton')}</a>
+                  </article>}
+                  <p className="credential-guide-warning"><ShieldCheck size={16}/>{t('credentialGuideWarning')}</p>
+                </section>
                 <label className="full-field">{t('reuseCredentialProfile')}<select defaultValue="" onChange={event => void applyCredentialProfile(event.target.value)}><option value="">{t('chooseCredentialProfile')}</option>{credentialProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}</select></label>
                 <label>{t('wpUsername')}<input required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} autoComplete="username" /></label>
                 <label>{t('applicationPassword')}<input required type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} autoComplete="new-password" /></label>
