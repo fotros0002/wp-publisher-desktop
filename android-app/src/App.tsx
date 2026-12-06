@@ -5,10 +5,11 @@ import {
   Globe, HeartPulse, Home, ImagePlus, Languages, LoaderCircle, Package, Pencil, Plus, RefreshCw,
   Save, Search, Send, Settings, ShieldCheck, Tags, Trash2, Wifi, WifiOff, X
 } from 'lucide-react';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import {
   api, categoriesPath, createTaxonomy, decryptBackup, downloadBlob, encryptedBackup, loadDrafts,
   loadHealth, loadQueue, loadSites, listCategories, listProducts, listTags, normalizeUrl, postsPath,
-  productsPath, saveDrafts, saveProduct, saveQueue, saveSites, testSite, uploadProductImage,
+  productsPath, saveDrafts, saveProduct, saveQueue, saveSites, saveHealth, testSite, uploadMedia, uploadProductImage,
   type HealthSample, type LocalDraft, type Product, type QueueJob, type Site, type Taxonomy
 } from './services';
 import './style.css';
@@ -51,6 +52,7 @@ export default function App() {
   const [backupPassword,setBackupPassword]=useState('');
   const [importFile,setImportFile]=useState<File|null>(null);
   const [selectedFiles,setSelectedFiles]=useState<File[]>([]);
+  const [attachmentFiles,setAttachmentFiles]=useState<File[]>([]);
   const current=sites.find(s=>s.id===active);
   const filtered=useMemo(()=>products.filter(p=>(p.name+' '+p.sku).toLowerCase().includes(search.toLowerCase())),[products,search]);
   const msg=useCallback((s:string)=>setNotice(s),[]);
@@ -122,6 +124,7 @@ export default function App() {
     setBusy(true);
     try{
       for(const file of selectedFiles){const uploaded=await uploadProductImage(current,file,editing.name);payload.images.push({id:uploaded.id});}
+      if(attachmentFiles.length){const downloads=[] as Array<{name:string;file:string}>;for(const file of attachmentFiles){const uploaded=await uploadMedia(current,file);downloads.push({name:file.name,file:uploaded.source_url});}payload.downloads=downloads;}
       await saveProduct(current,payload,editing.id);
       msg(editing.id?'محصول به‌روزرسانی شد.':'محصول ایجاد شد.');setTab('products');await refreshRemote();
     }catch(e){const job:QueueJob={id:id(),siteId:current.id,type:'product',payload:{...payload,existingId:editing.id},title:editing.name,createdAt:Date.now(),attempts:0,lastError:e instanceof Error?e.message:'خطا'};persistQueue([job,...queue]);msg('ارتباط با سایت برقرار نشد؛ عملیات در صف انتشار ذخیره شد.');setTab('queue');}
@@ -151,7 +154,7 @@ export default function App() {
         pending=pending.filter(x=>x.id!==job.id);sent++;
       }catch(e){pending=pending.map(x=>x.id===job.id?{...x,attempts:x.attempts+1,lastError:e instanceof Error?e.message:'خطای نامشخص'}:x);}
     }
-    persistQueue(pending);setBusy(false);msg(`${sent} مورد ارسال شد؛ ${pending.length} مورد در صف باقی ماند.`);
+    persistQueue(pending);setBusy(false);if(sent){try{await LocalNotifications.schedule({notifications:[{id:Math.floor(Date.now()%2147483647),title:'WP Publisher',body:String(sent)+' مورد با موفقیت ارسال شد.'}]});}catch{}}msg(`${sent} مورد ارسال شد؛ ${pending.length} مورد در صف باقی ماند.`);
     if(sent)void refreshRemote();
   };
 
@@ -227,7 +230,8 @@ export default function App() {
         <div className="checks"><label><input type="checkbox" checked={editing.virtual} onChange={e=>updateForm('virtual',e.target.checked)}/> {txt('محصول مجازی','Virtual product')}</label><label><input type="checkbox" checked={editing.downloadable} onChange={e=>updateForm('downloadable',e.target.checked)}/> {txt('محصول دانلودی','Downloadable product')}</label></div>
         <div className="field"><label>{txt('دسته‌بندی‌ها','Categories')}</label><div className="choice-list">{categories.map(c=><label key={c.id}><input type="checkbox" checked={editing.categories.includes(c.id)} onChange={e=>updateForm('categories',e.target.checked?[...editing.categories,c.id]:editing.categories.filter(x=>x!==c.id))}/>{c.parent?'↳ ':''}{c.name}</label>)}</div></div>
         <div className="field"><label>{txt('برچسب‌ها','Tags')}</label><div className="choice-list">{tags.map(t=><label key={t.id}><input type="checkbox" checked={editing.tags.includes(t.id)} onChange={e=>updateForm('tags',e.target.checked?[...editing.tags,t.id]:editing.tags.filter(x=>x!==t.id))}/>{t.name}</label>)}</div></div>
-        <div className="field"><label><ImagePlus size={16}/> {txt('افزودن تصاویر (بهینه‌سازی WebP)','Add images (WebP optimized)')}</label><input type="file" accept="image/*" multiple onChange={e=>setSelectedFiles(Array.from(e.target.files||[]))}/><small className="muted">{selectedFiles.length} {txt('فایل انتخاب‌شده','files selected')}</small></div>
+        <div className="field"><label><ImagePlus size={16}/> {txt('افزودن تصاویر (بهینه‌سازی WebP)','Add images (WebP optimized)')}</label><input type="file" accept="image/*" multiple onChange={e=>setSelectedFiles(Array.from(e.target.files||[]))}/><small className="muted">{selectedFiles.length} {txt('تصویر انتخاب‌شده','images selected')}</small></div>
+        <div className="field"><label>{txt('فایل‌های پیوست / دانلودی','Attachments / downloadable files')}</label><input type="file" multiple onChange={e=>setAttachmentFiles(Array.from(e.target.files||[]))}/><small className="muted">{attachmentFiles.length} {txt('فایل انتخاب‌شده','files selected')}</small></div>
         <details className="seo-panel" open><summary>{txt('تنظیمات سئو','SEO settings')}</summary><div className="field"><label>{txt('عنوان سئو','SEO title')}</label><input value={editing.seoTitle} onChange={e=>updateForm('seoTitle',e.target.value)}/></div><div className="field"><label>{txt('توضیحات متا','Meta description')}</label><textarea rows={3} value={editing.seoDescription} onChange={e=>updateForm('seoDescription',e.target.value)}/></div><div className="field"><label>{txt('کلمه کلیدی اصلی','Focus keyword')}</label><input value={editing.focusKeyword} onChange={e=>updateForm('focusKeyword',e.target.value)}/></div><div className="field"><label>Slug</label><input dir="ltr" value={editing.slug} onChange={e=>updateForm('slug',e.target.value)}/></div><div className="seo-preview"><b>{editing.seoTitle||editing.name||txt('عنوان صفحه','Page title')}</b><small>{current?.url}/{editing.slug||'product-slug'}</small><p>{editing.seoDescription||editing.short_description||txt('پیش‌نمایش توضیحات متا','Meta description preview')}</p></div><ul className="seo-checks"><li>{editing.name.trim()? '✓':'○'} {txt('عنوان محصول','Product title')}</li><li>{editing.seoTitle.trim()? '✓':'○'} {txt('عنوان سئو','SEO title')}</li><li>{editing.seoDescription.length>=70?'✓':'○'} {txt('توضیحات متا (حداقل ۷۰ نویسه)','Meta description (70+ chars)')}</li><li>{editing.focusKeyword.trim()? '✓':'○'} {txt('کلمه کلیدی اصلی','Focus keyword')}</li></ul></details>
         <button className="primary full" disabled={busy} onClick={queueProduct}>{busy?<LoaderCircle className="spin"/>:<Save size={17}/>} {txt('ذخیره محصول / افزودن به صف انتشار','Save product / queue for publishing')}</button>
       </section>}
