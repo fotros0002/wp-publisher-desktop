@@ -1,99 +1,243 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SecureStorage } from '@aparajita/capacitor-secure-storage';
-import { Activity, ArrowDownToLine, BookOpen, Boxes, CirclePlus, Cloud, Globe, Home, LoaderCircle, LogOut, Package, RefreshCw, Save, Send, Settings, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
+import {
+  Activity, ArrowLeft, BookOpen, Boxes, Check, ChevronDown, CirclePlus, CloudUpload, FileDown, FileUp,
+  Globe, HeartPulse, Home, ImagePlus, Languages, LoaderCircle, Package, Pencil, Plus, RefreshCw,
+  Save, Search, Send, Settings, ShieldCheck, Tags, Trash2, Wifi, WifiOff, X
+} from 'lucide-react';
+import {
+  api, categoriesPath, createTaxonomy, decryptBackup, downloadBlob, encryptedBackup, loadDrafts,
+  loadHealth, loadQueue, loadSites, listCategories, listProducts, listTags, normalizeUrl, postsPath,
+  productsPath, saveDrafts, saveProduct, saveQueue, saveSites, testSite, uploadProductImage,
+  type HealthSample, type LocalDraft, type Product, type QueueJob, type Site, type Taxonomy
+} from './services';
+import './style.css';
 
-type Site = { id: string; name: string; url: string; username: string; password: string; kind: 'woocommerce' | 'wordpress' };
-type Product = { id: number; name: string; status: string; price?: string; sku?: string };
-type Draft = { id: string; title: string; content: string; createdAt: number; siteId: string };
-const SITES_KEY = 'wp-publisher-sites-v1';
-const DRAFTS_KEY = 'wp-publisher-drafts-v1';
-
-async function readSecure<T>(key: string, fallback: T): Promise<T> {
-  const value = await SecureStorage.get(key);
-  return value == null ? fallback : value as T;
-}
-async function writeSecure(key: string, value: unknown) {
-  await SecureStorage.set(key, value as any);
-}
-const normalizeUrl = (s: string) => s.trim().replace(/\/+$/, '');
-const authHeader = (site: Site) => 'Basic ' + btoa(unescape(encodeURIComponent(site.username + ':' + site.password)));
+type Tab = 'home'|'sites'|'products'|'editor'|'drafts'|'queue'|'health'|'settings';
+type ProductForm = {
+  id?: number; name:string; type:string; status:string; regular_price:string; sale_price:string;
+  sku:string; description:string; short_description:string; virtual:boolean; downloadable:boolean;
+  categories:number[]; tags:number[]; images:Array<{id:number;src:string}>;
+  seoTitle:string; seoDescription:string; focusKeyword:string; slug:string;
+};
+const emptyProduct = ():ProductForm => ({name:'',type:'simple',status:'draft',regular_price:'',sale_price:'',sku:'',description:'',short_description:'',virtual:false,downloadable:false,categories:[],tags:[],images:[],seoTitle:'',seoDescription:'',focusKeyword:'',slug:''});
+const id = () => crypto.randomUUID();
+const txt = (fa:string,en:string,lang:string) => lang==='fa'?fa:en;
+const getMeta = (p:Product,key:string) => String(p.meta_data?.find(x=>x.key===key)?.value ?? '');
 
 export default function App() {
-  const [sites, setSites] = useState<Site[]>([]);
-  const [drafts, setDrafts] = useState<Draft[]>([]);
-  const [active, setActive] = useState('');
-  const [products, setProducts] = useState<Product[]>([]);
-  const [tab, setTab] = useState<'home'|'sites'|'products'|'drafts'>('home');
-  const [loading, setLoading] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [online, setOnline] = useState(navigator.onLine);
-  const [form, setForm] = useState({ name: '', url: 'https://', username: '', password: '', kind: 'woocommerce' as Site['kind'] });
-  const [draftTitle, setDraftTitle] = useState('');
-  const [draftBody, setDraftBody] = useState('');
-  const current = sites.find(s => s.id === active);
-  const publishedCount = useMemo(() => products.length, [products]);
+  const [lang,setLang]=useState<'fa'|'en'>('fa');
+  const [tab,setTab]=useState<Tab>('home');
+  const [sites,setSites]=useState<Site[]>([]);
+  const [active,setActive]=useState('');
+  const [products,setProducts]=useState<Product[]>([]);
+  const [categories,setCategories]=useState<Taxonomy[]>([]);
+  const [tags,setTags]=useState<Taxonomy[]>([]);
+  const [drafts,setDrafts]=useState<LocalDraft[]>([]);
+  const [queue,setQueue]=useState<QueueJob[]>([]);
+  const [health,setHealth]=useState<HealthSample[]>([]);
+  const [online,setOnline]=useState(navigator.onLine);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState('');
+  const [search,setSearch]=useState('');
+  const [editing,setEditing]=useState<ProductForm>(emptyProduct());
+  const [siteForm,setSiteForm]=useState<Partial<Site>>({platform:'woocommerce',url:'https://'});
+  const [editingSite,setEditingSite]=useState('');
+  const [newCategory,setNewCategory]=useState('');
+  const [parentCategory,setParentCategory]=useState(0);
+  const [newTag,setNewTag]=useState('');
+  const [postTitle,setPostTitle]=useState('');
+  const [postBody,setPostBody]=useState('');
+  const [backupPassword,setBackupPassword]=useState('');
+  const [importFile,setImportFile]=useState<File|null>(null);
+  const [selectedFiles,setSelectedFiles]=useState<File[]>([]);
+  const current=sites.find(s=>s.id===active);
+  const filtered=useMemo(()=>products.filter(p=>(p.name+' '+p.sku).toLowerCase().includes(search.toLowerCase())),[products,search]);
+  const msg=useCallback((s:string)=>setNotice(s),[]);
 
-  useEffect(() => {
-    void (async () => {
-      const [savedSites, savedDrafts] = await Promise.all([readSecure<Site[]>(SITES_KEY, []), readSecure<Draft[]>(DRAFTS_KEY, [])]);
-      setSites(savedSites); setDrafts(savedDrafts); if (savedSites[0]) setActive(savedSites[0].id);
+  useEffect(()=>{
+    let mounted=true;
+    void (async()=>{
+      try {
+        const [s,d,q,h]=await Promise.all([loadSites(),Promise.resolve(loadDrafts()),Promise.resolve(loadQueue()),Promise.resolve(loadHealth())]);
+        if(!mounted)return; setSites(s);setDrafts(d);setQueue(q);setHealth(h);if(s[0])setActive(s[0].id);
+      } catch { if(mounted)msg('بارگذاری اطلاعات محلی ناموفق بود.'); }
     })();
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener('online', update); window.addEventListener('offline', update);
-    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
-  }, []);
+    const update=()=>setOnline(navigator.onLine);
+    window.addEventListener('online',update);window.addEventListener('offline',update);
+    return()=>{mounted=false;window.removeEventListener('online',update);window.removeEventListener('offline',update);};
+  },[msg]);
 
-  const saveSites = async (next: Site[]) => { setSites(next); await writeSecure(SITES_KEY, next); };
-  const saveDrafts = async (next: Draft[]) => { setDrafts(next); await writeSecure(DRAFTS_KEY, next); };
-  const addSite = async () => {
-    if (!form.name.trim() || !form.url.startsWith('https://') || !form.username.trim() || !form.password.trim()) { setNotice('نام، نشانی HTTPS، نام کاربری و رمز عبور را کامل کنید.'); return; }
-    const site: Site = { ...form, id: crypto.randomUUID(), name: form.name.trim(), url: normalizeUrl(form.url) };
-    const next = [...sites, site]; await saveSites(next); setActive(site.id); setForm({ name:'', url:'https://', username:'', password:'', kind:'woocommerce' }); setNotice('سایت با موفقیت روی دستگاه ذخیره شد.');
-  };
-  const loadProducts = async () => {
-    if (!current) { setNotice('ابتدا یک سایت انتخاب کنید.'); return; }
-    if (!online) { setNotice('برای دریافت محصولات باید اینترنت وصل باشد. پیش‌نویس‌های محلی در دسترس‌اند.'); return; }
-    setLoading(true); setNotice('');
+  const persistSites=async(next:Site[])=>{setSites(next);await saveSites(next);};
+  const persistDrafts=(next:LocalDraft[])=>{setDrafts(next);saveDrafts(next);};
+  const persistQueue=(next:QueueJob[])=>{setQueue(next);saveQueue(next);};
+  const addHealth=(sample:HealthSample)=>{const next=[sample,...health].slice(0,500);setHealth(next);saveHealth(next);};
+
+  const refreshRemote=async()=>{
+    if(!current)return msg('ابتدا یک سایت انتخاب کنید.');
+    if(!online)return msg('برای دریافت اطلاعات سایت به اینترنت نیاز است.');
+    setBusy(true);
     try {
-      const endpoint = current.kind === 'woocommerce' ? '/wp-json/wc/v3/products?per_page=50' : '/wp-json/wp/v2/posts?per_page=50';
-      const response = await fetch(current.url + endpoint, { headers: { Authorization: authHeader(current) } });
-      if (!response.ok) throw new Error(response.status === 401 ? 'احراز هویت ناموفق بود؛ اطلاعات REST API را بررسی کنید.' : 'پاسخ سایت ناموفق بود: ' + response.status);
-      const data = await response.json();
-      setProducts(data.map((p: any) => ({ id:p.id, name:p.name ?? p.title?.rendered ?? 'بدون عنوان', status:p.status, price:p.price, sku:p.sku })));
-      setNotice('اطلاعات سایت دریافت شد.');
-    } catch (e) { setNotice(e instanceof Error ? e.message : 'ارتباط با سایت برقرار نشد.'); }
-    finally { setLoading(false); }
-  };
-  const addDraft = async () => {
-    if (!draftTitle.trim() || !draftBody.trim()) { setNotice('عنوان و متن پیش‌نویس را وارد کنید.'); return; }
-    const next = [{ id:crypto.randomUUID(), title:draftTitle.trim(), content:draftBody.trim(), createdAt:Date.now(), siteId:active }, ...drafts];
-    await saveDrafts(next); setDraftTitle(''); setDraftBody(''); setNotice('پیش‌نویس فقط روی همین گوشی ذخیره شد.');
-  };
-  const publishDraft = async (draft: Draft) => {
-    const site = sites.find(s => s.id === draft.siteId) ?? current;
-    if (!site || !online) { setNotice('برای انتشار، سایت مقصد و اتصال اینترنت لازم است.'); return; }
-    setLoading(true);
-    try {
-      const endpoint = site.kind === 'woocommerce' ? '/wp-json/wp/v2/posts' : '/wp-json/wp/v2/posts';
-      const response = await fetch(site.url + endpoint, { method:'POST', headers:{ Authorization:authHeader(site), 'Content-Type':'application/json' }, body:JSON.stringify({ title:draft.title, content:draft.content, status:'draft' }) });
-      if (!response.ok) throw new Error('ارسال ناموفق بود: ' + response.status);
-      await saveDrafts(drafts.filter(d => d.id !== draft.id)); setNotice('مطلب به‌صورت پیش‌نویس در وردپرس ایجاد شد.');
-    } catch(e) { setNotice(e instanceof Error ? e.message : 'خطا در ارسال مطلب.'); }
-    finally { setLoading(false); }
+      if(current.platform==='woocommerce'){
+        const [p,c,t]=await Promise.all([listProducts(current),listCategories(current),listTags(current)]);
+        setProducts(p);setCategories(c);setTags(t);
+      } else {
+        const posts=await api<any[]>(current,postsPath+'?per_page=50&orderby=modified&order=desc');
+        setProducts(posts.map(p=>({id:p.id,name:p.title?.rendered||'',type:'post',status:p.status,regular_price:'',sale_price:'',price:'',sku:'',description:p.content?.rendered||'',short_description:p.excerpt?.rendered||'',virtual:false,downloadable:false,categories:[],tags:[],images:[]} as Product)));
+      }
+      msg('اطلاعات سایت به‌روز شد.');
+    } catch(e){msg(e instanceof Error?e.message:'دریافت اطلاعات ناموفق بود.');}
+    finally{setBusy(false);}
   };
 
-  return <div className="app-shell">
-    <header className="topbar"><div className="brand"><div className="brand-mark"><Send size={21}/></div><div><b>WP Publisher</b><small>نسخه مستقل اندروید</small></div></div><span className={online?'connection online':'connection'}>{online?<Wifi size={15}/>:<WifiOff size={15}/>} {online?'متصل':'آفلاین'}</span></header>
+  const saveSite=async()=>{
+    const f=siteForm;
+    if(!f.name?.trim()||!f.url||!f.url.startsWith('https://'))return msg('نام سایت و نشانی HTTPS را کامل کنید.');
+    if(f.platform==='woocommerce'&&(!f.consumerKey||!f.consumerSecret))return msg('Consumer Key و Consumer Secret ووکامرس را وارد کنید.');
+    if(f.platform==='wordpress'&&(!f.username||!f.password))return msg('نام کاربری و Application Password وردپرس را وارد کنید.');
+    const site={id:editingSite||id(),name:f.name.trim(),url:normalizeUrl(f.url),platform:f.platform||'woocommerce',username:f.username||'',password:f.password||'',consumerKey:f.consumerKey||'',consumerSecret:f.consumerSecret||''} as Site;
+    setBusy(true);
+    try{
+      const check=await testSite(site);addHealth({siteId:site.id,at:Date.now(),...check});
+      if(!check.ok)throw new Error('اتصال تأیید نشد: '+check.message);
+      await persistSites(editingSite?sites.map(s=>s.id===editingSite?site:s):[...sites,site]);
+      setActive(site.id);setEditingSite('');setSiteForm({platform:'woocommerce',url:'https://'});setTab('sites');msg('سایت با موفقیت تأیید و در فضای امن دستگاه ذخیره شد.');
+    }catch(e){msg(e instanceof Error?e.message:'اتصال ناموفق بود.');}
+    finally{setBusy(false);}
+  };
+  const editSite=(s:Site)=>{setEditingSite(s.id);setSiteForm({...s});setTab('sites');};
+  const removeSite=async(s:Site)=>{if(!confirm('این سایت و صف مرتبط با آن حذف شود؟'))return;await persistSites(sites.filter(x=>x.id!==s.id));persistQueue(queue.filter(x=>x.siteId!==s.id));persistDrafts(drafts.filter(x=>x.siteId!==s.id));if(active===s.id)setActive(sites.find(x=>x.id!==s.id)?.id||'');msg('سایت حذف شد.');};
+
+  const startEdit=(p?:Product)=>{
+    if(!p){setEditing(emptyProduct());setSelectedFiles([]);setTab('editor');return;}
+    setEditing({id:p.id,name:p.name,type:p.type||'simple',status:p.status,regular_price:p.regular_price||'',sale_price:p.sale_price||'',sku:p.sku||'',description:p.description||'',short_description:p.short_description||'',virtual:!!p.virtual,downloadable:!!p.downloadable,categories:p.categories?.map(x=>x.id)||[],tags:p.tags?.map(x=>x.id)||[],images:p.images?.map(x=>({id:x.id,src:x.src}))||[],seoTitle:getMeta(p,'_yoast_wpseo_title')||getMeta(p,'rank_math_title'),seoDescription:getMeta(p,'_yoast_wpseo_metadesc')||getMeta(p,'rank_math_description'),focusKeyword:getMeta(p,'_yoast_wpseo_focuskw')||getMeta(p,'rank_math_focus_keyword'),slug:(p as any).slug||''});setSelectedFiles([]);setTab('editor');
+  };
+  const updateForm=(k:keyof ProductForm,v:any)=>setEditing(prev=>({...prev,[k]:v}));
+  const queueProduct=async()=>{
+    if(!current)return msg('ابتدا سایت مقصد را انتخاب کنید.');
+    if(!editing.name.trim())return msg('عنوان محصول الزامی است.');
+    const payload:any={name:editing.name,type:editing.type,status:editing.status,regular_price:editing.regular_price,sale_price:editing.sale_price,sku:editing.sku,description:editing.description,short_description:editing.short_description,virtual:editing.virtual,downloadable:editing.downloadable,categories:editing.categories.map(id=>({id})),tags:editing.tags.map(id=>({id})),images:editing.images.map(x=>({id:x.id})),slug:editing.slug,meta_data:[{key:'_yoast_wpseo_title',value:editing.seoTitle},{key:'_yoast_wpseo_metadesc',value:editing.seoDescription},{key:'_yoast_wpseo_focuskw',value:editing.focusKeyword},{key:'rank_math_title',value:editing.seoTitle},{key:'rank_math_description',value:editing.seoDescription},{key:'rank_math_focus_keyword',value:editing.focusKeyword}]};
+    const draft:LocalDraft={id:id(),siteId:current.id,type:'product',title:editing.name,content:editing.description,payload:{...payload,existingId:editing.id},createdAt:Date.now(),updatedAt:Date.now()};
+    if(!online){persistDrafts([draft,...drafts]);setTab('drafts');return msg('محصول به‌صورت محلی ذخیره شد و برای زمان اتصال در صف قرار گرفت.');}
+    setBusy(true);
+    try{
+      for(const file of selectedFiles){const uploaded=await uploadProductImage(current,file,editing.name);payload.images.push({id:uploaded.id});}
+      await saveProduct(current,payload,editing.id);
+      msg(editing.id?'محصول به‌روزرسانی شد.':'محصول ایجاد شد.');setTab('products');await refreshRemote();
+    }catch(e){const job:QueueJob={id:id(),siteId:current.id,type:'product',payload:{...payload,existingId:editing.id},title:editing.name,createdAt:Date.now(),attempts:0,lastError:e instanceof Error?e.message:'خطا'};persistQueue([job,...queue]);msg('ارتباط با سایت برقرار نشد؛ عملیات در صف انتشار ذخیره شد.');setTab('queue');}
+    finally{setBusy(false);}
+  };
+
+  const createPostDraft=()=>{
+    if(!current)return msg('ابتدا سایت مقصد را انتخاب کنید.');
+    if(!postTitle.trim()||!postBody.trim())return msg('عنوان و متن مطلب را وارد کنید.');
+    const draft:LocalDraft={id:id(),siteId:current.id,type:'post',title:postTitle.trim(),content:postBody,payload:{title:postTitle,content:postBody,status:'draft'},createdAt:Date.now(),updatedAt:Date.now()};
+    persistDrafts([draft,...drafts]);setPostTitle('');setPostBody('');msg('پیش‌نویس به‌صورت محلی ذخیره شد.');
+  };
+  const enqueueDraft=(d:LocalDraft)=>{
+    const job:QueueJob={id:id(),siteId:d.siteId,type:d.type,payload:d.payload||{title:d.title,content:d.content,status:'draft'},title:d.title,createdAt:Date.now(),attempts:0};
+    persistQueue([job,...queue]);persistDrafts(drafts.filter(x=>x.id!==d.id));msg('به صف انتشار اضافه شد.');
+  };
+  const processQueue=async()=>{
+    if(!online)return msg('برای ارسال صف، اتصال اینترنت لازم است.');
+    if(!queue.length)return msg('صف انتشار خالی است.');
+    setBusy(true);let pending=[...queue];let sent=0;
+    for(const job of [...pending]){
+      const site=sites.find(s=>s.id===job.siteId);if(!site)continue;
+      try{
+        const payload={...job.payload};const existingId=Number(payload.existingId||0);delete payload.existingId;
+        if(job.type==='product')await api(site,productsPath+(existingId?'/'+existingId:''),{method:existingId?'PUT':'POST',body:JSON.stringify(payload)});
+        else await api(site,postsPath,{method:'POST',body:JSON.stringify(payload)});
+        pending=pending.filter(x=>x.id!==job.id);sent++;
+      }catch(e){pending=pending.map(x=>x.id===job.id?{...x,attempts:x.attempts+1,lastError:e instanceof Error?e.message:'خطای نامشخص'}:x);}
+    }
+    persistQueue(pending);setBusy(false);msg(`${sent} مورد ارسال شد؛ ${pending.length} مورد در صف باقی ماند.`);
+    if(sent)void refreshRemote();
+  };
+
+  const addCategory=async()=>{
+    if(!current||!newCategory.trim())return;
+    try{const item=await createTaxonomy(current,'categories',newCategory.trim(),parentCategory);setCategories([...categories,item]);setNewCategory('');msg('دسته‌بندی ساخته شد.');}
+    catch(e){msg(e instanceof Error?e.message:'ساخت دسته‌بندی ناموفق بود.');}
+  };
+  const addTag=async()=>{
+    if(!current||!newTag.trim())return;
+    try{const item=await createTaxonomy(current,'tags',newTag.trim());setTags([...tags,item]);setNewTag('');msg('برچسب ساخته شد.');}
+    catch(e){msg(e instanceof Error?e.message:'ساخت برچسب ناموفق بود.');}
+  };
+  const runHealth=async()=>{
+    if(!current)return msg('ابتدا سایت را انتخاب کنید.');
+    setBusy(true);const result=await testSite(current);addHealth({siteId:current.id,at:Date.now(),...result});setBusy(false);
+    msg(result.ok?`اتصال سالم است · ${result.latencyMs} ms`:'خطای اتصال: '+result.message);
+  };
+  const exportBackup=async()=>{
+    try{const blob=await encryptedBackup({format:'wpp-android-backup-v1',createdAt:new Date().toISOString(),sites,drafts,queue,health},backupPassword);downloadBlob(blob,'wp-publisher-android-backup.wppbackup');msg('پشتیبان رمزگذاری‌شده آماده شد.');}
+    catch(e){msg(e instanceof Error?e.message:'ساخت پشتیبان ناموفق بود.');}
+  };
+  const importBackup=async()=>{
+    if(!importFile||!backupPassword)return msg('فایل پشتیبان و رمز آن را انتخاب کنید.');
+    try{const data=await decryptBackup(importFile,backupPassword);if(data.format!=='wpp-android-backup-v1')throw new Error('نسخه فایل پشتیبان پشتیبانی نمی‌شود.');
+      await persistSites(data.sites||[]);persistDrafts(data.drafts||[]);persistQueue(data.queue||[]);setHealth(data.health||[]);saveHealth(data.health||[]);setActive(data.sites?.[0]?.id||'');msg('بازیابی اطلاعات با موفقیت انجام شد.');
+    }catch(e){msg(e instanceof Error?e.message:'رمز اشتباه است یا فایل آسیب دیده است.');}
+  };
+
+  const syncOnReconnect=useCallback(()=>{if(navigator.onLine&&queue.length)void processQueue();},[queue,sites]);
+  useEffect(()=>{window.addEventListener('online',syncOnReconnect);return()=>window.removeEventListener('online',syncOnReconnect);},[syncOnReconnect]);
+
+  const nav: Array<{id:Tab;label:string;icon:any}>=[
+    {id:'home',label:txt('خانه','Home',lang),icon:Home},{id:'sites',label:txt('سایت‌ها','Sites',lang),icon:Globe},
+    {id:'products',label:txt('محصولات','Products',lang),icon:Boxes},{id:'drafts',label:txt('پیش‌نویس','Drafts',lang),icon:BookOpen},
+    {id:'queue',label:txt('صف انتشار','Queue',lang),icon:CloudUpload},{id:'health',label:txt('پایش','Health',lang),icon:HeartPulse},
+    {id:'settings',label:txt('تنظیمات','Settings',lang),icon:Settings}
+  ];
+  const title=nav.find(x=>x.id===tab)?.label||'WP Publisher';
+  const siteSelect=<div className="field"><label>{txt('سایت مقصد','Target site',lang)}</label><select value={active} onChange={e=>setActive(e.target.value)}><option value="">{txt('انتخاب سایت','Select a site',lang)}</option>{sites.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>;
+
+  return <div className="app-shell" dir={lang==='fa'?'rtl':'ltr'}>
+    <header className="topbar"><div className="brand"><div className="brand-mark"><Send size={21}/></div><div><b>WP Publisher</b><small>{txt('نسخه مستقل اندروید','Standalone Android',lang)}</small></div></div><div className="top-actions"><span className={online?'connection online':'connection'}>{online?<Wifi size={15}/>:<WifiOff size={15}/>} {online?txt('متصل','Online',lang):txt('آفلاین','Offline',lang)}</span><button className="icon-btn" onClick={()=>setLang(lang==='fa'?'en':'fa')} title="Language"><Languages size={17}/></button></div></header>
     <main>
-      {tab==='home' && <><section className="welcome"><span className="eyebrow">فضای کاری شخصی شما</span><h1>انتشار محتوا،<br/>همیشه همراه شما</h1><p>سایت‌ها و پیش‌نویس‌ها روی گوشی نگهداری می‌شوند؛ حتی وقتی اینترنت ندارید.</p><div className="welcome-actions"><button className="primary" onClick={()=>setTab('sites')}><CirclePlus size={17}/> افزودن سایت</button><button className="secondary" onClick={()=>setTab('drafts')}><BookOpen size={17}/> پیش‌نویس جدید</button></div></section>
-        <section className="stats"><div><Globe/><b>{sites.length}</b><small>سایت ثبت‌شده</small></div><div><BookOpen/><b>{drafts.length}</b><small>پیش‌نویس محلی</small></div><div><Package/><b>{publishedCount}</b><small>مورد دریافت‌شده</small></div></section>
-        <section className="panel"><div className="panel-head"><h2>سایت فعال</h2><button className="icon-btn" onClick={loadProducts} disabled={loading}><RefreshCw size={17}/></button></div>{current?<><b>{current.name}</b><small className="muted">{current.url}</small><button className="wide-btn" onClick={()=>setTab('products')}>مشاهده محصولات و محتوا</button></>:<p className="muted">هنوز سایتی اضافه نشده است.</p>}</section>
-        <section className="security-note"><ShieldCheck/><div><b>حفاظت از اطلاعات</b><p>اطلاعات اتصال با فضای امن اندروید ذخیره می‌شود و به رایانه دیگری وابسته نیست.</p></div></section></>}
-      {tab==='sites' && <section className="panel page-panel"><h1>مدیریت سایت‌ها</h1><p className="muted">اطلاعات اتصال در حافظه امن دستگاه نگهداری می‌شود.</p><div className="field"><label>نام نمایشی سایت</label><input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="فروشگاه من"/></div><div className="field"><label>نشانی کامل سایت (HTTPS)</label><input dir="ltr" value={form.url} onChange={e=>setForm({...form,url:e.target.value})}/></div><div className="field"><label>نام کاربری وردپرس</label><input autoCapitalize="none" value={form.username} onChange={e=>setForm({...form,username:e.target.value})} placeholder="نام کاربری"/></div><div className="field"><label>رمز برنامه یا کلید REST API</label><input dir="ltr" type="password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})} placeholder="Application Password / API key"/></div><div className="field"><label>نوع اتصال</label><select value={form.kind} onChange={e=>setForm({...form,kind:e.target.value as Site['kind']})}><option value="woocommerce">WooCommerce</option><option value="wordpress">WordPress</option></select></div><button className="primary full" onClick={addSite}><Save size={17}/> ذخیره امن سایت</button><div className="site-list">{sites.map(s=><div className={'site-row '+(active===s.id?'selected':'')} key={s.id}><button className="site-select" onClick={()=>{setActive(s.id);setNotice('سایت فعال تغییر کرد.')}}><Globe/><span><b>{s.name}</b><small dir="ltr">{s.url}</small></span></button><button className="delete-btn" onClick={()=>void saveSites(sites.filter(x=>x.id!==s.id))}>حذف</button></div>)}</div></section>}
-      {tab==='products' && <section className="panel page-panel"><div className="panel-head"><div><h1>محصولات و محتوا</h1><small className="muted">{current?.name ?? 'سایتی انتخاب نشده'}</small></div><button className="icon-btn" onClick={loadProducts} disabled={loading}>{loading?<LoaderCircle className="spin"/>:<RefreshCw/>}</button></div><button className="wide-btn" onClick={loadProducts}><Cloud size={17}/> دریافت اطلاعات از سایت</button>{products.map(p=><article className="product-row" key={p.id}><div><b>{p.name}</b><small>شناسه: {p.id} · {p.status}</small></div>{p.price&&<strong>{p.price}</strong>}</article>)}{!products.length&&<p className="empty">برای دریافت اطلاعات، دکمه بالا را بزنید.</p>}</section>}
-      {tab==='drafts' && <section className="panel page-panel"><h1>پیش‌نویس‌های محلی</h1><p className="muted">این مطالب حتی بدون اینترنت روی گوشی باقی می‌مانند.</p><div className="field"><label>عنوان مطلب</label><input value={draftTitle} onChange={e=>setDraftTitle(e.target.value)} placeholder="عنوان مطلب"/></div><div className="field"><label>متن مطلب</label><textarea rows={5} value={draftBody} onChange={e=>setDraftBody(e.target.value)} placeholder="متن پیش‌نویس را بنویسید..."/></div><button className="primary full" onClick={addDraft}><Save size={17}/> ذخیره پیش‌نویس</button><div className="draft-list">{drafts.map(d=><article className="draft-card" key={d.id}><b>{d.title}</b><p>{d.content}</p><small>{new Date(d.createdAt).toLocaleString('fa-IR')}</small><button className="wide-btn" onClick={()=>publishDraft(d)} disabled={loading}><ArrowDownToLine size={16}/> ارسال به وردپرس به‌صورت پیش‌نویس</button></article>)}</div>{!drafts.length&&<p className="empty">هنوز پیش‌نویسی ذخیره نشده است.</p>}</section>}
+      {tab==='home'&&<><section className="welcome"><span className="eyebrow">{txt('فضای کاری مستقل شما','Your independent workspace',lang)}</span><h1>{txt('مدیریت و انتشار،','Manage and publish,')}<br/>{txt('همیشه همراه شما','wherever you go')}</h1><p>{txt('محصولات، مطالب و صف انتشار روی گوشی شما نگهداری می‌شوند؛ بدون وابستگی به نسخه دسکتاپ.','Products, posts and publishing queue stay on this phone. No desktop required.')}</p><div className="welcome-actions"><button className="primary" onClick={()=>{setSiteForm({platform:'woocommerce',url:'https://'});setEditingSite('');setTab('sites')}}><CirclePlus size={17}/>{txt('افزودن سایت','Add site')}</button><button className="secondary" onClick={()=>startEdit()}><Package size={17}/>{txt('محصول جدید','New product')}</button></div></section>
+        <section className="stats"><div><Globe/><b>{sites.length}</b><small>{txt('سایت','Sites')}</small></div><div><CloudUpload/><b>{queue.length}</b><small>{txt('در صف','Queued')}</small></div><div><BookOpen/><b>{drafts.length}</b><small>{txt('پیش‌نویس','Drafts')}</small></div></section>
+        <section className="panel"><div className="panel-head"><h2>{txt('سایت فعال','Active site')}</h2><button className="icon-btn" onClick={refreshRemote} disabled={busy}>{busy?<LoaderCircle className="spin"/>:<RefreshCw size={17}/>}</button></div>{siteSelect}{current?<><b>{current.name}</b><small className="muted" dir="ltr">{current.url}</small><button className="wide-btn" onClick={()=>setTab('products')}>{txt('مشاهده محصولات و محتوا','View products and content')}</button></>:<p className="muted">{txt('هنوز سایتی اضافه نشده است.','No site added yet.')}</p>}</section>
+        <section className="security-note"><ShieldCheck/><div><b>{txt('حفاظت از اطلاعات','Data protection')}</b><p>{txt('اعتبارنامه‌ها در فضای امن اندروید و اطلاعات کاری در حافظه خصوصی برنامه نگهداری می‌شوند.','Credentials use Android secure storage. Workspace data remains in the app sandbox.')}</p></div></section></>}
+      {tab==='sites'&&<section className="panel page-panel"><h1>{txt('مدیریت سایت‌ها','Manage sites')}</h1><p className="muted">{txt('اتصال مستقل به چندین سایت وردپرس و ووکامرس','Connect multiple WordPress and WooCommerce sites independently')}</p>
+        <div className="field"><label>{txt('نام نمایشی','Display name')}</label><input value={siteForm.name||''} onChange={e=>setSiteForm({...siteForm,name:e.target.value})} placeholder="My store"/></div>
+        <div className="field"><label>URL (HTTPS)</label><input dir="ltr" value={siteForm.url||''} onChange={e=>setSiteForm({...siteForm,url:e.target.value})}/></div>
+        <div className="field"><label>{txt('نوع اتصال','Platform')}</label><select value={siteForm.platform||'woocommerce'} onChange={e=>setSiteForm({...siteForm,platform:e.target.value as Site['platform']})}><option value="woocommerce">WooCommerce</option><option value="wordpress">WordPress</option></select></div>
+        {siteForm.platform==='woocommerce'?<><div className="field"><label>Consumer Key</label><input dir="ltr" value={siteForm.consumerKey||''} onChange={e=>setSiteForm({...siteForm,consumerKey:e.target.value})}/></div><div className="field"><label>Consumer Secret</label><input dir="ltr" type="password" value={siteForm.consumerSecret||''} onChange={e=>setSiteForm({...siteForm,consumerSecret:e.target.value})}/></div></>:<><div className="field"><label>WordPress Username</label><input dir="ltr" value={siteForm.username||''} onChange={e=>setSiteForm({...siteForm,username:e.target.value})}/></div><div className="field"><label>Application Password</label><input dir="ltr" type="password" value={siteForm.password||''} onChange={e=>setSiteForm({...siteForm,password:e.target.value})}/></div></>}
+        <button className="primary full" onClick={saveSite} disabled={busy}>{busy?<LoaderCircle className="spin"/>:<ShieldCheck size={17}/>} {editingSite?txt('تأیید و ذخیره تغییرات','Verify and update'):txt('آزمایش اتصال و ذخیره امن','Test connection and save')}</button>
+        {editingSite&&<button className="wide-btn" onClick={()=>{setEditingSite('');setSiteForm({platform:'woocommerce',url:'https://'});}}>{txt('لغو ویرایش','Cancel editing')}</button>}
+        <div className="site-list">{sites.map(s=><div className={'site-row '+(active===s.id?'selected':'')} key={s.id}><button className="site-select" onClick={()=>{setActive(s.id);msg('سایت فعال تغییر کرد.')}}><Globe/><span><b>{s.name}</b><small dir="ltr">{s.url}</small></span></button><div className="row-actions"><button className="icon-btn" onClick={()=>editSite(s)}><Pencil size={15}/></button><button className="delete-btn" onClick={()=>void removeSite(s)}><Trash2 size={16}/></button></div></div>)}</div>
+      </section>}
+      {tab==='products'&&<section className="panel page-panel"><div className="panel-head"><div><h1>{txt('محصولات ووکامرس','WooCommerce products')}</h1><small className="muted">{current?.name||txt('سایتی انتخاب نشده','No site selected')}</small></div><button className="icon-btn" onClick={refreshRemote} disabled={busy}>{busy?<LoaderCircle className="spin"/>:<RefreshCw/>}</button></div>{siteSelect}
+        {current?.platform==='woocommerce'&&<><button className="primary full" onClick={()=>startEdit()}><Plus size={17}/>{txt('افزودن محصول','Add product')}</button><div className="field search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={txt('جست‌وجوی محصول یا SKU','Search product or SKU')}/></div>{filtered.map(p=><article className="product-row" key={p.id}><div><b>{p.name}</b><small>{p.sku||'—'} · {p.status} · {p.price}</small></div><button className="icon-btn" onClick={()=>startEdit(p)}><Pencil size={16}/></button></article>)}{!filtered.length&&<p className="empty">{txt('برای دریافت محصولات، تازه‌سازی را بزنید.','Refresh to load products.')}</p>}
+          <div className="taxonomy"><h3><Tags size={17}/> {txt('دسته‌بندی‌ها','Categories')}</h3><div className="inline-fields"><input value={newCategory} onChange={e=>setNewCategory(e.target.value)} placeholder={txt('نام دسته جدید','New category name')}/><select value={parentCategory} onChange={e=>setParentCategory(Number(e.target.value))}><option value={0}>{txt('بدون والد','No parent')}</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button className="primary" onClick={addCategory}><Plus/></button></div><small className="muted">{categories.length} {txt('دسته ثبت‌شده','categories')}</small></div>
+          <div className="taxonomy"><h3><Tags size={17}/> {txt('برچسب‌ها','Product tags')}</h3><div className="inline-fields"><input value={newTag} onChange={e=>setNewTag(e.target.value)} placeholder={txt('نام برچسب جدید','New tag name')}/><button className="primary" onClick={addTag}><Plus/></button></div><small className="muted">{tags.length} {txt('برچسب ثبت‌شده','tags')}</small></div>
+        </>}
+        {current?.platform==='wordpress'&&<button className="wide-btn" onClick={refreshRemote}>{txt('دریافت مطالب وردپرس','Load WordPress posts')}</button>}
+      </section>}
+      {tab==='editor'&&<section className="panel page-panel"><div className="panel-head"><h1>{editing.id?txt('ویرایش محصول','Edit product'):txt('محصول جدید','New product')}</h1><button className="icon-btn" onClick={()=>setTab('products')}><X/></button></div>{siteSelect}
+        <div className="field"><label>{txt('عنوان محصول','Product title')}</label><input value={editing.name} onChange={e=>updateForm('name',e.target.value)}/></div>
+        <div className="field"><label>{txt('نوع محصول','Product type')}</label><select value={editing.type} onChange={e=>updateForm('type',e.target.value)}><option value="simple">Simple</option><option value="virtual">Virtual</option><option value="downloadable">Downloadable</option><option value="grouped">Grouped</option><option value="external">External</option></select></div>
+        <div className="field"><label>SKU</label><input dir="ltr" value={editing.sku} onChange={e=>updateForm('sku',e.target.value)}/></div>
+        <div className="grid-fields"><div className="field"><label>{txt('قیمت عادی','Regular price')}</label><input inputMode="decimal" value={editing.regular_price} onChange={e=>updateForm('regular_price',e.target.value)}/></div><div className="field"><label>{txt('قیمت ویژه','Sale price')}</label><input inputMode="decimal" value={editing.sale_price} onChange={e=>updateForm('sale_price',e.target.value)}/></div></div>
+        <div className="field"><label>{txt('توضیحات کوتاه','Short description')}</label><textarea rows={3} value={editing.short_description} onChange={e=>updateForm('short_description',e.target.value)}/></div>
+        <div className="field"><label>{txt('توضیحات کامل','Full description')}</label><textarea rows={7} value={editing.description} onChange={e=>updateForm('description',e.target.value)}/></div>
+        <div className="field"><label>{txt('وضعیت انتشار','Status')}</label><select value={editing.status} onChange={e=>updateForm('status',e.target.value)}><option value="draft">Draft</option><option value="pending">Pending</option><option value="private">Private</option><option value="publish">Publish</option></select></div>
+        <div className="checks"><label><input type="checkbox" checked={editing.virtual} onChange={e=>updateForm('virtual',e.target.checked)}/> {txt('محصول مجازی','Virtual product')}</label><label><input type="checkbox" checked={editing.downloadable} onChange={e=>updateForm('downloadable',e.target.checked)}/> {txt('محصول دانلودی','Downloadable product')}</label></div>
+        <div className="field"><label>{txt('دسته‌بندی‌ها','Categories')}</label><div className="choice-list">{categories.map(c=><label key={c.id}><input type="checkbox" checked={editing.categories.includes(c.id)} onChange={e=>updateForm('categories',e.target.checked?[...editing.categories,c.id]:editing.categories.filter(x=>x!==c.id))}/>{c.parent?'↳ ':''}{c.name}</label>)}</div></div>
+        <div className="field"><label>{txt('برچسب‌ها','Tags')}</label><div className="choice-list">{tags.map(t=><label key={t.id}><input type="checkbox" checked={editing.tags.includes(t.id)} onChange={e=>updateForm('tags',e.target.checked?[...editing.tags,t.id]:editing.tags.filter(x=>x!==t.id))}/>{t.name}</label>)}</div></div>
+        <div className="field"><label><ImagePlus size={16}/> {txt('افزودن تصاویر (بهینه‌سازی WebP)','Add images (WebP optimized)')}</label><input type="file" accept="image/*" multiple onChange={e=>setSelectedFiles(Array.from(e.target.files||[]))}/><small className="muted">{selectedFiles.length} {txt('فایل انتخاب‌شده','files selected')}</small></div>
+        <details className="seo-panel" open><summary>{txt('تنظیمات سئو','SEO settings')}</summary><div className="field"><label>{txt('عنوان سئو','SEO title')}</label><input value={editing.seoTitle} onChange={e=>updateForm('seoTitle',e.target.value)}/></div><div className="field"><label>{txt('توضیحات متا','Meta description')}</label><textarea rows={3} value={editing.seoDescription} onChange={e=>updateForm('seoDescription',e.target.value)}/></div><div className="field"><label>{txt('کلمه کلیدی اصلی','Focus keyword')}</label><input value={editing.focusKeyword} onChange={e=>updateForm('focusKeyword',e.target.value)}/></div><div className="field"><label>Slug</label><input dir="ltr" value={editing.slug} onChange={e=>updateForm('slug',e.target.value)}/></div><div className="seo-preview"><b>{editing.seoTitle||editing.name||txt('عنوان صفحه','Page title')}</b><small>{current?.url}/{editing.slug||'product-slug'}</small><p>{editing.seoDescription||editing.short_description||txt('پیش‌نمایش توضیحات متا','Meta description preview')}</p></div><ul className="seo-checks"><li>{editing.name.trim()? '✓':'○'} {txt('عنوان محصول','Product title')}</li><li>{editing.seoTitle.trim()? '✓':'○'} {txt('عنوان سئو','SEO title')}</li><li>{editing.seoDescription.length>=70?'✓':'○'} {txt('توضیحات متا (حداقل ۷۰ نویسه)','Meta description (70+ chars)')}</li><li>{editing.focusKeyword.trim()? '✓':'○'} {txt('کلمه کلیدی اصلی','Focus keyword')}</li></ul></details>
+        <button className="primary full" disabled={busy} onClick={queueProduct}>{busy?<LoaderCircle className="spin"/>:<Save size={17}/>} {txt('ذخیره محصول / افزودن به صف انتشار','Save product / queue for publishing')}</button>
+      </section>}
+      {tab==='drafts'&&<section className="panel page-panel"><h1>{txt('پیش‌نویس‌های آفلاین','Offline drafts')}</h1><p className="muted">{txt('مطالب و محصولات حتی بدون اینترنت روی گوشی باقی می‌مانند.','Drafts and products remain on this phone offline.')}</p>{siteSelect}<div className="field"><label>{txt('عنوان مطلب','Post title')}</label><input value={postTitle} onChange={e=>setPostTitle(e.target.value)}/></div><div className="field"><label>{txt('متن مطلب','Post content')}</label><textarea rows={5} value={postBody} onChange={e=>setPostBody(e.target.value)}/></div><button className="primary full" onClick={createPostDraft}><Save size={17}/>{txt('ذخیره پیش‌نویس مطلب','Save post draft')}</button>
+        {drafts.map(d=><article className="draft-card" key={d.id}><b>{d.title}</b><small>{d.type} · {new Date(d.createdAt).toLocaleString(lang==='fa'?'fa-IR':'en-US')}</small><p>{d.content.slice(0,240)}</p><div className="row-actions"><button className="primary" onClick={()=>enqueueDraft(d)}><CloudUpload size={15}/>{txt('افزودن به صف','Queue')}</button><button className="delete-btn" onClick={()=>persistDrafts(drafts.filter(x=>x.id!==d.id))}><Trash2 size={16}/></button></div></article>)}{!drafts.length&&<p className="empty">{txt('پیش‌نویسی وجود ندارد.','No drafts yet.')}</p>}</section>}
+      {tab==='queue'&&<section className="panel page-panel"><div className="panel-head"><h1>{txt('صف انتشار','Publishing queue')}</h1><button className="primary" disabled={busy||!online} onClick={processQueue}>{busy?<LoaderCircle className="spin"/>:<Send size={16}/>} {txt('ارسال اکنون','Sync now')}</button></div><p className="muted">{txt('ارسال مجدد خودکار پس از بازگشت اینترنت؛ خطاها برای تلاش مجدد نگهداری می‌شوند.','Jobs retry after reconnect. Failed items remain available for retry.')}</p>{queue.map(j=><article className="draft-card" key={j.id}><b>{j.title}</b><small>{j.type} · {txt('تلاش','Attempts')}: {j.attempts}</small>{j.lastError&&<p className="error-text">{j.lastError}</p>}</article>)}{!queue.length&&<p className="empty">{txt('صف انتشار خالی است.','Queue is empty.')}</p>}</section>}
+      {tab==='health'&&<section className="panel page-panel"><h1>{txt('پایش اتصال سایت‌ها','Site connection monitoring')}</h1>{siteSelect}<button className="primary full" onClick={runHealth} disabled={busy}>{busy?<LoaderCircle className="spin"/>:<HeartPulse size={17}/>} {txt('بررسی اتصال و API','Check connection and API')}</button>{health.filter(h=>!active||h.siteId===active).slice(0,50).map((h,i)=><div className="health-row" key={i}><span className={h.ok?'health-ok':'health-fail'}>{h.ok?'●':'●'}</span><div><b>{sites.find(s=>s.id===h.siteId)?.name||'Site'}</b><small>{new Date(h.at).toLocaleString(lang==='fa'?'fa-IR':'en-US')} · {h.latencyMs} ms</small>{h.message&&!h.ok&&<small className="error-text">{h.message}</small>}</div></div>)}</section>}
+      {tab==='settings'&&<section className="panel page-panel"><h1>{txt('پشتیبان‌گیری و تنظیمات','Backup and settings')}</h1><div className="security-note"><ShieldCheck/><div><b>{txt('پشتیبان رمزگذاری‌شده','Encrypted backup')}</b><p>{txt('اطلاعات سایت‌ها، پیش‌نویس‌ها و صف انتشار با AES-256-GCM و رمز انتخابی شما رمزگذاری می‌شود.','Sites, drafts and queue are encrypted using AES-256-GCM and your password.')}</p></div></div><div className="field"><label>{txt('رمز پشتیبان (حداقل ۸ نویسه)','Backup password (8+ characters)')}</label><input type="password" value={backupPassword} onChange={e=>setBackupPassword(e.target.value)}/></div><button className="primary full" onClick={exportBackup}><FileDown size={17}/>{txt('ساخت فایل پشتیبان رمزگذاری‌شده','Export encrypted backup')}</button><div className="field"><label>{txt('انتخاب فایل پشتیبان','Select backup file')}</label><input type="file" accept=".wppbackup,application/octet-stream" onChange={e=>setImportFile(e.target.files?.[0]||null)}/></div><button className="wide-btn" onClick={importBackup}><FileUp size={17}/>{txt('بازیابی پشتیبان','Restore backup')}</button><div className="field"><label>{txt('زبان برنامه','App language')}</label><button className="wide-btn" onClick={()=>setLang(lang==='fa'?'en':'fa')}><Languages size={17}/>{lang==='fa'?'فارسی / English':'English / فارسی'}</button></div><p className="muted">{txt('برنامه مستقل است و برای کارکردن به رایانه یا همگام‌سازی دسکتاپ نیاز ندارد.','The app is standalone and does not require desktop sync.')}</p></section>}
     </main>
     {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice('')}>×</button></div>}
-    <nav className="bottom-nav"><button className={tab==='home'?'active':''} onClick={()=>setTab('home')}><Home/><small>خانه</small></button><button className={tab==='sites'?'active':''} onClick={()=>setTab('sites')}><Globe/><small>سایت‌ها</small></button><button className={tab==='products'?'active':''} onClick={()=>setTab('products')}><Boxes/><small>محصولات</small></button><button className={tab==='drafts'?'active':''} onClick={()=>setTab('drafts')}><BookOpen/><small>پیش‌نویس‌ها</small></button></nav>
+    <nav className="bottom-nav">{nav.map(n=>{const Icon=n.icon;return <button key={n.id} className={tab===n.id?'active':''} onClick={()=>setTab(n.id)}><Icon/><small>{n.label}</small></button>})}</nav>
   </div>;
 }
