@@ -26,7 +26,7 @@ const productSchema = z.object({
 export type ProductSummary = {
   id: string; siteId: string; siteName: string; name: string; sku: string
   regularPrice: string; salePrice: string; isVirtual: boolean; isDownloadable: boolean
-  downloadFilePath: string; productFiles: Array<{ id: string; fileName: string; localPath: string; size: number; mimeType: string; remoteUrl?: string }>; imageUrl: string; description: string; shortDescription: string; categoryIds: number[]; status: string; createdAt: string; updatedAt: string
+  downloadFilePath: string; productFiles: Array<{ id: string; fileName: string; localPath: string; size: number; mimeType: string; remoteUrl?: string }>; imageUrl: string; description: string; shortDescription: string; categoryIds: number[]; seoTitle: string; seoDescription: string; focusKeyword: string; productSlug: string; status: string; createdAt: string; updatedAt: string
 }
 
 function mapProduct(row: Record<string, unknown>): ProductSummary {
